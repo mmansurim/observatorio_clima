@@ -2389,7 +2389,7 @@ def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) 
 def main():
     init_db()
 
-    st.title("🌦️ Observatório do Clima — Exclusivo CIIAGRO (2016–Hoje + 3 Anos)")
+    st.title("🌦️ Observatório do Clima — (2016–Hoje + 3 Anos)")
     st.caption(
         "Coleta automatizada e exclusiva das estações meteorológicas da CIIAGRO (http://www.ciiagro.org.br/atemporal) "
         "desde 01/01/2016 até hoje, com tratamento de outliers de temperatura, armazenamento em SQLite e previsão LightGBM. | "
