@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="observatorio.png" alt="Banner do projeto" width="500" />
+  <img src="observatorioclima.jpg" alt="Banner do projeto" width="500" />
 </p>
 
 Sobre o observatorio_clima
