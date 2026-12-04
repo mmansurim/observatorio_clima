@@ -3894,7 +3894,7 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
 
     st.divider()
     st.caption(
-        "🌦️ **Observatório do Clima — Exclusivo CIIAGRO** | Desenvolvido por **Marco Antonio Mansur Biagi**"
+        "🌦️ **Observatório do Clima — CIIAGRO** | Desenvolvido por **Marco Antonio Mansur Biagi**"
     )
 
 
