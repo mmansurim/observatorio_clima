@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="banner.png" alt="Banner do projeto" width="500" />
+</p>
+
 Sobre o observatorio_clima
 
 Desenvolvido pelo Prof. Marco Antonio Mansur Biagi, e disponibilizado de forma gratuita, este observatório do clima converte dados climáticos em inteligência prática, apoiando decisões preventivas com base histórica, índices aplicados e projeções:
