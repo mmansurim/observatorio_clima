@@ -32,8 +32,6 @@ DATA_INICIO_PADRAO = date(2016, 1, 1)
 
 CIIAGRO_FORM_URL = "http://www.ciiagro.org.br/atemporal"
 CIIAGRO_ACTION_URL = "http://www.ciiagro.org.br/atemporal/executar"
-
-
 CIIAGRO_EMA_URL = "https://www.ciiagro.org.br/ema/index.php"
 
 # Catálogo oficial de estações CIIAGRO (estacao_id, nome_exibicao)
@@ -128,6 +126,7 @@ ESTACOES_CIIAGRO_LISTA = [
 MAPA_ESTACOES_NOME_PARA_ID: Dict[str, str] = {nome: eid for eid, nome in ESTACOES_CIIAGRO_LISTA}
 MAPA_ESTACOES_ID_PARA_NOME: Dict[str, str] = {eid: nome for eid, nome in ESTACOES_CIIAGRO_LISTA}
 
+
 def _normalizar_texto(texto: str) -> str:
     return "".join(
         c for c in unicodedata.normalize("NFD", (texto or "").strip().lower())
@@ -198,7 +197,7 @@ def init_db():
 def obter_ultima_data_db(cidade: str) -> Optional[date]:
     with sqlite3.connect(DB_PATH) as conn:
         cur = conn.execute(
-            "SELECT MAX(data) FROM dados_meteorologicos WHERE cidade = ? AND UPPER(COALESCE(origem_provedor, '')) = 'CIIAGRO'",
+            "SELECT MAX(data) FROM dados_meteorologicos WHERE cidade = ?",
             (cidade.strip().upper(),),
         )
         row = cur.fetchone()
@@ -215,7 +214,6 @@ def obter_datas_existentes_db(cidade: str) -> set[date]:
             SELECT data
             FROM dados_meteorologicos
             WHERE cidade = ?
-              AND UPPER(COALESCE(origem_provedor, '')) = 'CIIAGRO'
               AND t_max IS NOT NULL
               AND t_min IS NOT NULL
               AND precipitacao IS NOT NULL
@@ -310,37 +308,13 @@ def salvar_dados_db(cidade: str, df: pd.DataFrame, fonte: str, codigo_ciiagro: O
         conn.commit()
 
 
-def limpar_registros_nao_ciiagro(cidade: str) -> int:
-    """Remove registros antigos que não sejam da CIIAGRO para manter base 100% CIIAGRO."""
-    cidade_norm = cidade.strip().upper()
-    with sqlite3.connect(DB_PATH) as conn:
-        cur = conn.execute(
-            "DELETE FROM dados_meteorologicos WHERE cidade = ? AND UPPER(COALESCE(origem_provedor, '')) != 'CIIAGRO'",
-            (cidade_norm,),
-        )
-        conn.commit()
-        return cur.rowcount
-
-
 def limpar_todos_registros_cidade(cidade: str) -> int:
-    """Remove todos os registros da cidade no banco para reconstrução limpa a partir da CIIAGRO."""
+    """Remove todos os registros da cidade no banco para reconstrução limpa."""
     cidade_norm = cidade.strip().upper()
     with sqlite3.connect(DB_PATH) as conn:
         cur = conn.execute(
             "DELETE FROM dados_meteorologicos WHERE cidade = ?",
             (cidade_norm,),
-        )
-        conn.commit()
-        return cur.rowcount
-
-
-def limpar_datas_posteriores(cidade: str, data_limite: date) -> int:
-    """Remove qualquer registro posterior à última data efetivamente publicada pela estação CIIAGRO."""
-    cidade_norm = cidade.strip().upper()
-    with sqlite3.connect(DB_PATH) as conn:
-        cur = conn.execute(
-            "DELETE FROM dados_meteorologicos WHERE cidade = ? AND data > ?",
-            (cidade_norm, data_limite.strftime("%Y-%m-%d")),
         )
         conn.commit()
         return cur.rowcount
@@ -410,6 +384,7 @@ def obter_coordenadas_cidade_api(cidade: str, estado: str = "São Paulo") -> Opt
         return COORDENADAS_APOIO_BR[cid_norm]
     return None
 
+
 def obter_coordenadas_estacao_ciiagro_ema(
     estacao_id: str,
     cidade: str,
@@ -418,7 +393,6 @@ def obter_coordenadas_estacao_ciiagro_ema(
     """
     Lê exclusivamente do banco SQLite (tabela `estacoes_ciiagro_geo`) a latitude,
     longitude e altitude já cadastradas para a estação selecionada.
-    A coleta/preenchimento das coordenadas é feita por script separado.
     """
     est_id_str = str(estacao_id).strip()
     with sqlite3.connect(DB_PATH) as conn:
@@ -443,23 +417,211 @@ def obter_coordenadas_estacao_ciiagro_ema(
     return None
 
 
+def obter_coordenadas_complemento_sqlite(
+    cidade: str,
+    estacao_id: str = "",
+    estado: str = "São Paulo",
+) -> Optional[Tuple[float, float, str]]:
+    """
+    Busca latitude e longitude no banco SQLite para a cidade/estação selecionada:
+    1) Tabela `estacoes_ciiagro_geo` (por `estacao_id` ou nome da cidade)
+    2) Tabela `cidades_config` (por nome da cidade)
+    3) Fallback por `obter_coordenadas_cidade_api` caso o SQLite ainda não tenha coordenadas.
+    Retorna `(lat, lon, origem_coord)`.
+    """
+    cidade_norm = cidade.strip().upper()
+    est_id_str = str(estacao_id).strip()
+
+    with sqlite3.connect(DB_PATH) as conn:
+        if est_id_str:
+            row_geo = conn.execute(
+                """
+                SELECT latitude, longitude
+                FROM estacoes_ciiagro_geo
+                WHERE estacao_id = ?
+                  AND latitude IS NOT NULL
+                  AND longitude IS NOT NULL
+                """,
+                (est_id_str,),
+            ).fetchone()
+            if row_geo:
+                return float(row_geo[0]), float(row_geo[1]), f"SQLite estacoes_ciiagro_geo (ID {est_id_str})"
+
+        row_cid_geo = conn.execute(
+            """
+            SELECT latitude, longitude
+            FROM estacoes_ciiagro_geo
+            WHERE UPPER(TRIM(cidade)) = ?
+              AND latitude IS NOT NULL
+              AND longitude IS NOT NULL
+            """,
+            (cidade_norm,),
+        ).fetchone()
+        if row_cid_geo:
+            return float(row_cid_geo[0]), float(row_cid_geo[1]), f"SQLite estacoes_ciiagro_geo ({cidade_norm})"
+
+        row_cfg = conn.execute(
+            """
+            SELECT latitude, longitude
+            FROM cidades_config
+            WHERE cidade = ?
+              AND latitude IS NOT NULL
+              AND longitude IS NOT NULL
+            """,
+            (cidade_norm,),
+        ).fetchone()
+        if row_cfg:
+            return float(row_cfg[0]), float(row_cfg[1]), f"SQLite cidades_config ({cidade_norm})"
+
+    coords_api = obter_coordenadas_cidade_api(cidade, estado)
+    if coords_api:
+        return coords_api[0], coords_api[1], "Geocodificação/Apoio"
+    return None
+
+
+def coletar_complemento_open_meteo(
+    lat: float,
+    lon: float,
+    data_ini: date,
+    data_fim: date,
+    origem_coord: str = "SQLite",
+) -> pd.DataFrame:
+    """
+    Busca na Open-Meteo (Archive API para histórico e Forecast API para dias recentes)
+    os dados diários faltantes (`t_max`, `t_min`, `t_med`, `umidade`, `precipitacao`)
+    entre `data_ini` e `data_fim` usando a `lat` e `lon` obtidas do SQLite.
+    """
+    if data_ini > data_fim:
+        return pd.DataFrame()
+
+    hoje = date.today()
+    variaveis_daily = [
+        "temperature_2m_max",
+        "temperature_2m_min",
+        "temperature_2m_mean",
+        "relative_humidity_2m_mean",
+        "precipitation_sum",
+    ]
+    dfs = []
+
+    fim_archive = min(data_fim, hoje - timedelta(days=5))
+    if data_ini <= fim_archive:
+        try:
+            r_arch = requests.get(
+                "https://archive-api.open-meteo.com/v1/archive",
+                params={
+                    "latitude": lat,
+                    "longitude": lon,
+                    "start_date": data_ini.strftime("%Y-%m-%d"),
+                    "end_date": fim_archive.strftime("%Y-%m-%d"),
+                    "daily": variaveis_daily,
+                    "timezone": "America/Sao_Paulo",
+                },
+                timeout=30,
+            )
+            r_arch.raise_for_status()
+            d_arch = r_arch.json().get("daily", {}) or {}
+            if "time" in d_arch:
+                t_max_s = pd.to_numeric(d_arch.get("temperature_2m_max", []), errors="coerce")
+                t_min_s = pd.to_numeric(d_arch.get("temperature_2m_min", []), errors="coerce")
+                t_med_s = pd.to_numeric(d_arch.get("temperature_2m_mean", []), errors="coerce")
+                t_med_s = pd.Series(t_med_s).fillna(((pd.Series(t_max_s) + pd.Series(t_min_s)) / 2.0)).round(2)
+                chuva_s = pd.to_numeric(d_arch.get("precipitation_sum", []), errors="coerce")
+                chuva_s = pd.Series(chuva_s).clip(lower=0.0).fillna(0.0).round(1)
+                umid_s = pd.to_numeric(d_arch.get("relative_humidity_2m_mean", []), errors="coerce")
+                umid_s = pd.Series(umid_s).round(1)
+
+                dfs.append(pd.DataFrame({
+                    "data": pd.to_datetime(d_arch["time"]),
+                    "t_max": pd.Series(t_max_s).round(1),
+                    "t_min": pd.Series(t_min_s).round(1),
+                    "t_med": t_med_s,
+                    "umidade": umid_s,
+                    "precipitacao": chuva_s,
+                }))
+        except Exception:
+            pass
+
+    ini_recente = max(data_ini, hoje - timedelta(days=6))
+    if ini_recente <= data_fim:
+        try:
+            dias_passados = max(1, (hoje - ini_recente).days + 1)
+            r_rec = requests.get(
+                "https://api.open-meteo.com/v1/forecast",
+                params={
+                    "latitude": lat,
+                    "longitude": lon,
+                    "past_days": min(dias_passados, 16),
+                    "forecast_days": 1,
+                    "daily": variaveis_daily,
+                    "timezone": "America/Sao_Paulo",
+                },
+                timeout=25,
+            )
+            r_rec.raise_for_status()
+            d_rec = r_rec.json().get("daily", {}) or {}
+            if "time" in d_rec:
+                t_max_r = pd.to_numeric(d_rec.get("temperature_2m_max", []), errors="coerce")
+                t_min_r = pd.to_numeric(d_rec.get("temperature_2m_min", []), errors="coerce")
+                t_med_r = pd.to_numeric(d_rec.get("temperature_2m_mean", []), errors="coerce")
+                t_med_r = pd.Series(t_med_r).fillna(((pd.Series(t_max_r) + pd.Series(t_min_r)) / 2.0)).round(2)
+                chuva_r = pd.to_numeric(d_rec.get("precipitation_sum", []), errors="coerce")
+                chuva_r = pd.Series(chuva_r).clip(lower=0.0).fillna(0.0).round(1)
+                umid_r = pd.to_numeric(d_rec.get("relative_humidity_2m_mean", []), errors="coerce")
+                umid_r = pd.Series(umid_r).round(1)
+
+                df_r = pd.DataFrame({
+                    "data": pd.to_datetime(d_rec["time"]),
+                    "t_max": pd.Series(t_max_r).round(1),
+                    "t_min": pd.Series(t_min_r).round(1),
+                    "t_med": t_med_r,
+                    "umidade": umid_r,
+                    "precipitacao": chuva_r,
+                })
+                df_r = df_r[
+                    (df_r["data"].dt.date >= ini_recente)
+                    & (df_r["data"].dt.date <= data_fim)
+                ]
+                dfs.append(df_r)
+        except Exception:
+            pass
+
+    if not dfs:
+        return pd.DataFrame()
+
+    df_om = (
+        pd.concat(dfs, ignore_index=True)
+        .dropna(subset=["data"])
+        .drop_duplicates(subset=["data"], keep="last")
+        .sort_values("data")
+        .reset_index(drop=True)
+    )
+    df_om = df_om[(df_om["data"].dt.date >= data_ini) & (df_om["data"].dt.date <= data_fim)].copy()
+    if df_om.empty:
+        return pd.DataFrame()
+
+    df_om["origem_provedor"] = "OPEN-METEO"
+    df_om["fonte"] = f"Open-Meteo ({lat:.4f}, {lon:.4f} — {origem_coord})"
+    return df_om
+
 
 def buscar_umidade_api_open_meteo(
     cidade: str,
     estado: str,
     data_ini: date,
     data_fim: date,
+    estacao_id: str = "",
 ) -> pd.DataFrame:
     """
     Busca exclusivamente a umidade relativa média diária (%) via API pública
     Open-Meteo (Archive API para histórico e Forecast API para dias recentes),
-    sem calcular umidade por fórmula. Retorna DataFrame com colunas ['data', 'umidade'].
+    priorizando latitude/longitude do SQLite. Retorna DataFrame com ['data', 'umidade'].
     """
-    coords = obter_coordenadas_cidade_api(cidade, estado)
-    if not coords or data_ini > data_fim:
+    coords_sq = obter_coordenadas_complemento_sqlite(cidade=cidade, estacao_id=estacao_id, estado=estado)
+    if not coords_sq or data_ini > data_fim:
         return pd.DataFrame(columns=["data", "umidade"])
 
-    lat, lon = coords
+    lat, lon, _ = coords_sq
     hoje = date.today()
     dfs = []
 
@@ -533,10 +695,14 @@ def buscar_umidade_api_open_meteo(
     return df_umid[["data", "umidade"]]
 
 
-def sincronizar_umidade_api_banco_db(cidade: str, estado: str = "São Paulo") -> int:
+def sincronizar_umidade_api_banco_db(
+    cidade: str,
+    estado: str = "São Paulo",
+    estacao_id: str = "",
+) -> int:
     """
     Busca na API externa os valores de umidade relativa (%) para as datas
-    armazenadas no SQLite da cidade e atualiza a coluna `umidade` no banco.
+    armazenadas no SQLite da cidade com umidade ausente e atualiza o banco.
     """
     cidade_norm = cidade.strip().upper()
     with sqlite3.connect(DB_PATH) as conn:
@@ -560,7 +726,7 @@ def sincronizar_umidade_api_banco_db(cidade: str, estado: str = "São Paulo") ->
         d_ini = datetime.strptime(str(faltantes["data"].min())[:10], "%Y-%m-%d").date()
         d_fim = datetime.strptime(str(faltantes["data"].max())[:10], "%Y-%m-%d").date()
 
-        df_api_umid = buscar_umidade_api_open_meteo(cidade, estado, d_ini, d_fim)
+        df_api_umid = buscar_umidade_api_open_meteo(cidade, estado, d_ini, d_fim, estacao_id=estacao_id)
         if df_api_umid.empty:
             return 0
 
@@ -598,7 +764,6 @@ def carregar_dados_db(cidade: str) -> pd.DataFrame:
             SELECT data, t_min, t_med, t_max, umidade, precipitacao, origem_provedor, fonte
             FROM dados_meteorologicos
             WHERE cidade = ?
-              AND UPPER(COALESCE(origem_provedor, '')) = 'CIIAGRO'
             ORDER BY data ASC
             """,
             conn,
@@ -618,7 +783,6 @@ def carregar_dados_brutos_banco_db(cidade: str) -> pd.DataFrame:
             SELECT cidade, data, t_min, t_med, t_max, umidade, precipitacao, origem_provedor, fonte, atualizado_em
             FROM dados_meteorologicos
             WHERE cidade = ?
-              AND UPPER(COALESCE(origem_provedor, '')) = 'CIIAGRO'
             ORDER BY data DESC
             """,
             conn,
@@ -633,14 +797,7 @@ def carregar_dados_brutos_banco_db(cidade: str) -> pd.DataFrame:
 def tratar_outliers_temperatura(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
     """
     Detecta e corrige valores anômalos/outliers em t_max, t_min e t_med antes da
-    gravação no SQLite para evitar distorções nos indicadores e nas previsões LightGBM:
-    1) Limites físicos plausíveis para o Estado de São Paulo (-5 °C a 46 °C).
-    2) Inversão de leitura (quando t_min > t_max, corrige trocando os valores).
-    3) Amplitude térmica diária absurda (> 28 °C em um único dia).
-    4) Outliers estatísticos sazonais por mês (IQR estendido: < Q1 - 3.0*IQR ou > Q3 + 3.0*IQR)
-       e saltos bruscos isolados (> 14 °C em relação à mediana móvel de 7 dias).
-    Valores inválidos são substituídos por interpolação temporal suave e t_med é
-    recalculada de forma consistente: (t_max + t_min) / 2.
+    gravação no SQLite para evitar distorções nos indicadores e nas previsões LightGBM.
     """
     if df.empty:
         return df, 0
@@ -655,7 +812,6 @@ def tratar_outliers_temperatura(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
 
     outliers_corrigidos = 0
 
-    # 1) Corrige eventual inversão t_min > t_max dentro de limites físicos
     mask_invertido = (
         df_clean["t_min"].notna()
         & df_clean["t_max"].notna()
@@ -670,7 +826,6 @@ def tratar_outliers_temperatura(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
         df_clean.loc[mask_invertido, "t_max"] = tmax_tmp
         df_clean.loc[mask_invertido, "t_min"] = tmin_tmp
 
-    # 2) Limites físicos absolutos e amplitude térmica implausível
     mask_fisico_max = df_clean["t_max"].notna() & (~df_clean["t_max"].between(5.0, 46.0))
     mask_fisico_min = df_clean["t_min"].notna() & (~df_clean["t_min"].between(-5.0, 35.0))
     mask_amp = (
@@ -683,7 +838,6 @@ def tratar_outliers_temperatura(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
     df_clean.loc[mask_fisico_max | mask_amp, "t_max"] = np.nan
     df_clean.loc[mask_fisico_min | mask_amp, "t_min"] = np.nan
 
-    # 3) Outliers sazonais por mês (IQR * 3.0) + salto brusco vs mediana móvel de 7 dias
     meses = pd.to_datetime(df_clean["data"]).dt.month
     for col in ["t_max", "t_min"]:
         s = df_clean[col].copy()
@@ -707,7 +861,6 @@ def tratar_outliers_temperatura(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
             outliers_corrigidos += int(mask_out_col.sum())
             df_clean.loc[mask_out_col, col] = np.nan
 
-    # 4) Interpolação temporal suave para preencher outliers/falhas pontuais
     for col in ["t_max", "t_min"]:
         df_clean[col] = (
             df_clean[col]
@@ -717,14 +870,12 @@ def tratar_outliers_temperatura(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
             .round(1)
         )
 
-    # Garante t_min <= t_max após interpolação
     mask_pos = df_clean["t_min"] > df_clean["t_max"]
     if mask_pos.any():
         media_par = ((df_clean.loc[mask_pos, "t_min"] + df_clean.loc[mask_pos, "t_max"]) / 2.0).round(1)
         df_clean.loc[mask_pos, "t_min"] = media_par - 1.0
         df_clean.loc[mask_pos, "t_max"] = media_par + 1.0
 
-    # 5) Recalcula t_med = (t_max + t_min) / 2 quando ausente ou outlier
     t_med_calc = ((df_clean["t_max"] + df_clean["t_min"]) / 2.0).round(2)
     mask_tmed_inv = (
         df_clean["t_med"].isna()
@@ -738,15 +889,9 @@ def tratar_outliers_temperatura(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
 
 
 # ==============================================================================
-# COLETOR EXCLUSIVO CIIAGRO (http://www.ciiagro.org.br/atemporal)
+# COLETOR CIIAGRO (http://www.ciiagro.org.br/atemporal) + COMPLEMENTO OPEN-METEO
 # ==============================================================================
 def _extrair_catalogo_estacoes_html(html: str) -> Tuple[Dict[str, str], Dict[str, dict]]:
-    """
-    Lê o HTML de http://www.ciiagro.org.br/atemporal e extrai:
-    1) Opções do <select> de estações/cidades: {nome_normalizado: estacao_id}
-    2) Objeto JS `var p = {...}` da função `muda(est)` com datas `ini` e `fim`
-       disponíveis por estação.
-    """
     soup = BeautifulSoup(html, "html.parser")
     mapa_cidades: Dict[str, str] = {}
 
@@ -756,7 +901,6 @@ def _extrair_catalogo_estacoes_html(html: str) -> Tuple[Dict[str, str], Dict[str
             txt = opt.get_text(" ", strip=True)
             if val.isdigit() and txt:
                 mapa_cidades[_normalizar_texto(txt)] = val
-                # Também indexa o nome sem sufixos entre parênteses ou hífen (ex.: "Batatais - IAC")
                 nome_base = re.split(r"[-/(]", txt)[0].strip()
                 if nome_base:
                     mapa_cidades.setdefault(_normalizar_texto(nome_base), val)
@@ -774,7 +918,6 @@ def _extrair_catalogo_estacoes_html(html: str) -> Tuple[Dict[str, str], Dict[str
 
 
 def consultar_catalogo_ciiagro() -> Tuple[Dict[str, str], Dict[str, dict]]:
-    """Consulta o formulário atemporal da CIIAGRO para obter estações e períodos válidos."""
     session = requests.Session()
     session.headers.update({
         "User-Agent": (
@@ -793,7 +936,6 @@ def resolver_estacao_ciiagro(
     estacao_id_manual: str = "",
     mapa_cidades: Optional[Dict[str, str]] = None,
 ) -> Optional[str]:
-    """Resolve o `estacao_id` da CIIAGRO por ID manual, banco salvo, HTML ou mapa conhecido."""
     if estacao_id_manual and estacao_id_manual.strip().isdigit():
         return estacao_id_manual.strip()
 
@@ -816,7 +958,6 @@ def resolver_estacao_ciiagro(
 
 
 def gerar_janelas_ano_a_ano(data_inicio: date, data_fim: date):
-    """Gera intervalos anuais (01/01/AAAA até 31/12/AAAA ou data_fim)."""
     atual = data_inicio
     while atual <= data_fim:
         fim_ano = date(atual.year, 12, 31)
@@ -826,10 +967,6 @@ def gerar_janelas_ano_a_ano(data_inicio: date, data_fim: date):
 
 
 def _extrair_tabela_meteorologica_ciiagro(html: str) -> pd.DataFrame:
-    """
-    Extrai a tabela meteorológica (<table class='table'>) retornada pelo POST em
-    http://www.ciiagro.org.br/atemporal/executar.
-    """
     soup = BeautifulSoup(html, "html.parser")
     tabela = soup.select_one("section table.table") or soup.find("table", class_="table")
     if not tabela:
@@ -877,7 +1014,6 @@ def _extrair_tabela_meteorologica_ciiagro(html: str) -> pd.DataFrame:
     if "precipitacao" not in df.columns and len(df.columns) > 3:
         df = df.rename(columns={df.columns[3]: "precipitacao"})
 
-    # Extrai apenas a parte da data (YYYY-MM-DD ou DD/MM/YYYY) antes de eventual hora (ex.: '07:00:00')
     data_str = df["data"].astype(str).str.strip().str.split().str[0]
     is_iso = data_str.str.match(r"^\d{4}-\d{2}-\d{2}$")
     datas_parse = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns]")
@@ -897,7 +1033,6 @@ def _extrair_tabela_meteorologica_ciiagro(html: str) -> pd.DataFrame:
                 errors="coerce",
             )
 
-    # Precipitação negativa não existe fisicamente
     df.loc[df["precipitacao"] < 0, "precipitacao"] = 0.0
     df["precipitacao"] = df["precipitacao"].fillna(0.0).round(1)
 
@@ -912,11 +1047,6 @@ def coletar_dados_ciiagro_exclusivo(
     datas_existentes: Optional[set[date]] = None,
     pausa_seg: float = 0.6,
 ) -> pd.DataFrame:
-    """
-    Coleta dados exclusivamente do portal CIIAGRO (/atemporal/executar) janela por janela
-    anual, respeitando os limites `ini` e `fim` informados pela função JS `muda(est)`,
-    consultando APENAS janelas que contenham datas ainda ausentes no banco SQLite.
-    """
     data_ini_efetiva = data_ini
     data_fim_efetiva = data_fim
 
@@ -935,13 +1065,11 @@ def coletar_dados_ciiagro_exclusivo(
 
     existentes = datas_existentes or set()
 
-    # Filtra apenas as janelas anuais que possuem pelo menos 1 dia ainda não gravado no banco
     janelas_faltantes = []
     for ini_j, fim_j in gerar_janelas_ano_a_ano(data_ini_efetiva, data_fim_efetiva):
         total_dias_janela = (fim_j - ini_j).days + 1
         dias_no_banco = sum(1 for d in existentes if ini_j <= d <= fim_j)
         if dias_no_banco < total_dias_janela:
-            # Estreita a janela para o intervalo exato dos dias faltantes dentro do ano
             faltantes_na_janela = [
                 ini_j + timedelta(days=offset)
                 for offset in range(total_dias_janela)
@@ -990,6 +1118,69 @@ def coletar_dados_ciiagro_exclusivo(
     return df_final
 
 
+def _complementar_faltantes_open_meteo_ate_hoje(
+    cidade: str,
+    estado: str,
+    estacao_id: str,
+    datas_atuais_db: set[date],
+    data_inicio_ref: date = DATA_INICIO_PADRAO,
+) -> Tuple[int, Optional[date], Optional[str]]:
+    """
+    Identifica datas faltantes entre `data_inicio_ref` e `date.today()` (especialmente
+    quando a estação CIIAGRO não possui dados até hoje) e busca esses dias na
+    Open-Meteo usando latitude e longitude do SQLite.
+    """
+    hoje = date.today()
+    if data_inicio_ref > hoje:
+        return 0, None, None
+
+    faltantes_ate_hoje = [
+        data_inicio_ref + timedelta(days=i)
+        for i in range((hoje - data_inicio_ref).days + 1)
+        if (data_inicio_ref + timedelta(days=i)) not in datas_atuais_db
+    ]
+    if not faltantes_ate_hoje:
+        return 0, None, None
+
+    coords_sq = obter_coordenadas_complemento_sqlite(
+        cidade=cidade,
+        estacao_id=estacao_id,
+        estado=estado,
+    )
+    if not coords_sq:
+        return 0, None, None
+
+    lat, lon, origem_coord = coords_sq
+    d_ini_om = min(faltantes_ate_hoje)
+    d_fim_om = max(faltantes_ate_hoje)
+
+    df_om = coletar_complemento_open_meteo(
+        lat=lat,
+        lon=lon,
+        data_ini=d_ini_om,
+        data_fim=d_fim_om,
+        origem_coord=origem_coord,
+    )
+    if df_om.empty:
+        return 0, None, origem_coord
+
+    df_om = df_om[
+        df_om["data"].dt.date.isin(set(faltantes_ate_hoje))
+        & (df_om["data"].dt.date <= hoje)
+    ].copy()
+    if df_om.empty:
+        return 0, None, origem_coord
+
+    df_om_tratado, _ = tratar_outliers_temperatura(df_om)
+    salvar_dados_db(
+        cidade=cidade,
+        df=df_om_tratado,
+        fonte=f"Open-Meteo ({lat:.4f}, {lon:.4f} — {origem_coord})",
+        codigo_ciiagro=estacao_id,
+    )
+    return len(df_om_tratado), df_om_tratado["data"].max().date(), origem_coord
+
+
 def sincronizar_dados_cidade(
     cidade: str,
     estado: str = "São Paulo",
@@ -997,12 +1188,11 @@ def sincronizar_dados_cidade(
     forcar_completo: bool = False,
 ) -> str:
     """
-    Sincroniza dados exclusivamente das estações da CIIAGRO desde 01/01/2016 até
-    a data mais recente disponível, baixando da CIIAGRO APENAS as datas que ainda
-    não estão armazenadas no banco SQLite (exceto se `forcar_completo=True`).
+    Sincroniza dados das estações da CIIAGRO desde 01/01/2016 até a data mais
+    recente disponível e, caso a estação não tenha dados até hoje, busca os dias
+    faltantes na Open-Meteo utilizando latitude e longitude do SQLite.
     """
     hoje = date.today()
-    limpar_registros_nao_ciiagro(cidade)
 
     if forcar_completo:
         limpar_todos_registros_cidade(cidade)
@@ -1010,21 +1200,13 @@ def sincronizar_dados_cidade(
     else:
         datas_existentes = obter_datas_existentes_db(cidade)
 
-    # Verifica rapidamente se todos os dias de 01/01/2016 até hoje já estão no banco
-    total_dias_esperados = (hoje - DATA_INICIO_PADRAO).days + 1
-    if not forcar_completo and len(datas_existentes) >= total_dias_esperados:
-        sincronizar_umidade_api_banco_db(cidade, estado)
-        ultima_db = max(datas_existentes)
-        return (
-            f"Dados de {cidade.upper()} já estão completos no banco SQLite "
-            f"(até {ultima_db.strftime('%d/%m/%Y')}). Nenhuma nova consulta à CIIAGRO foi necessária."
-        )
-
     mapa_cidades: Dict[str, str] = {}
     periodos_estacoes: Dict[str, dict] = {}
+    catalogo_ok = False
 
     try:
         mapa_cidades, periodos_estacoes = consultar_catalogo_ciiagro()
+        catalogo_ok = True
     except Exception as e_cat:
         if not (
             estacao_id_manual
@@ -1046,107 +1228,102 @@ def sincronizar_dados_cidade(
 
     salvar_codigo_ciiagro_config(cidade, estacao_id)
 
-    # Determina o intervalo máximo real publicado pela estação no site CIIAGRO
     data_ini_alvo = DATA_INICIO_PADRAO
-    data_fim_alvo = hoje
+    data_fim_ciiagro = hoje
     if periodos_estacoes and str(estacao_id) in periodos_estacoes:
         info_est = periodos_estacoes[str(estacao_id)]
         try:
             ini_site = datetime.strptime(info_est["ini"], "%d/%m/%Y").date()
             fim_site = datetime.strptime(info_est["fim"], "%d/%m/%Y").date()
             data_ini_alvo = max(data_ini_alvo, ini_site)
-            data_fim_alvo = min(data_fim_alvo, fim_site)
+            data_fim_ciiagro = min(hoje, fim_site)
         except Exception:
             pass
 
-    # Se todas as datas entre `data_ini_alvo` e `data_fim_alvo` já existem no banco, não baixa nada da CIIAGRO
-    if not forcar_completo and datas_existentes:
-        dias_faltantes = [
+    novos_ciiagro = 0
+    qtd_outliers = 0
+    ultima_ciiagro: Optional[date] = None
+
+    if catalogo_ok and data_ini_alvo <= data_fim_ciiagro:
+        dias_faltantes_ciiagro = [
             data_ini_alvo + timedelta(days=i)
-            for i in range((data_fim_alvo - data_ini_alvo).days + 1)
+            for i in range((data_fim_ciiagro - data_ini_alvo).days + 1)
             if (data_ini_alvo + timedelta(days=i)) not in datas_existentes
         ]
-        if not dias_faltantes:
-            sincronizar_umidade_api_banco_db(cidade, estado)
-            ultima_db = max(datas_existentes)
-            return (
-                f"Todas as informações disponíveis da CIIAGRO (Estação ID {estacao_id}) "
-                f"já estão no banco SQLite até {ultima_db.strftime('%d/%m/%Y')}. Nenhum download realizado."
+        if dias_faltantes_ciiagro:
+            df_ciiagro = coletar_dados_ciiagro_exclusivo(
+                estacao_id=estacao_id,
+                data_ini=min(dias_faltantes_ciiagro),
+                data_fim=max(dias_faltantes_ciiagro),
+                periodos_estacoes=periodos_estacoes,
+                datas_existentes=datas_existentes,
             )
-        data_ini_busca = min(dias_faltantes)
-        data_fim_busca = max(dias_faltantes)
-    else:
-        data_ini_busca = data_ini_alvo
-        data_fim_busca = data_fim_alvo
+            if not df_ciiagro.empty:
+                df_ciiagro = df_ciiagro[df_ciiagro["data"].dt.date <= hoje].copy()
+                if datas_existentes:
+                    df_ciiagro = df_ciiagro[~df_ciiagro["data"].dt.date.isin(datas_existentes)].copy()
 
-    if data_ini_busca > data_fim_busca:
-        sincronizar_umidade_api_banco_db(cidade, estado)
-        return f"Base CIIAGRO (Estação {estacao_id}) já está atualizada no banco SQLite."
+                if not df_ciiagro.empty:
+                    df_tratado, qtd_outliers = tratar_outliers_temperatura(df_ciiagro)
 
-    df_ciiagro = coletar_dados_ciiagro_exclusivo(
+                    d_ini_u = df_tratado["data"].min().date()
+                    d_fim_u = df_tratado["data"].max().date()
+                    df_umid_api = buscar_umidade_api_open_meteo(
+                        cidade, estado, d_ini_u, d_fim_u, estacao_id=estacao_id
+                    )
+                    if not df_umid_api.empty:
+                        df_tratado["data_key"] = df_tratado["data"].dt.strftime("%Y-%m-%d")
+                        df_umid_api["data_key"] = df_umid_api["data"].dt.strftime("%Y-%m-%d")
+                        mapa_u = dict(zip(df_umid_api["data_key"], df_umid_api["umidade"]))
+                        df_tratado["umidade"] = df_tratado["data_key"].map(mapa_u)
+                        df_tratado = df_tratado.drop(columns=["data_key"])
+
+                    salvar_dados_db(
+                        cidade=cidade,
+                        df=df_tratado,
+                        fonte=f"CIIAGRO Atemporal (Estação ID {estacao_id})",
+                        codigo_ciiagro=estacao_id,
+                    )
+                    novos_ciiagro = len(df_tratado)
+                    ultima_ciiagro = df_tratado["data"].max().date()
+                    datas_existentes.update(df_tratado["data"].dt.date.tolist())
+
+    # Complementa com Open-Meteo os dias faltantes até hoje (quando a estação CIIAGRO não alcança hoje)
+    novos_om, ultima_om, origem_coord_om = _complementar_faltantes_open_meteo_ate_hoje(
+        cidade=cidade,
+        estado=estado,
         estacao_id=estacao_id,
-        data_ini=data_ini_busca,
-        data_fim=data_fim_busca,
-        periodos_estacoes=periodos_estacoes,
-        datas_existentes=datas_existentes,
+        datas_atuais_db=datas_existentes,
+        data_inicio_ref=DATA_INICIO_PADRAO,
     )
 
-    if df_ciiagro.empty:
-        sincronizar_umidade_api_banco_db(cidade, estado)
-        return (
-            f"Nenhum dado novo pendente na CIIAGRO (Estação ID {estacao_id}) "
-            f"para complementar o banco SQLite."
+    sincronizar_umidade_api_banco_db(cidade, estado, estacao_id=estacao_id)
+
+    partes_msg = []
+    if novos_ciiagro > 0:
+        msg_out = f" (outliers corrigidos: {qtd_outliers})" if qtd_outliers > 0 else ""
+        partes_msg.append(
+            f"CIIAGRO (ID {estacao_id}): +{novos_ciiagro} dia(s) até {ultima_ciiagro.strftime('%d/%m/%Y')}{msg_out}"
+        )
+    if novos_om > 0:
+        partes_msg.append(
+            f"Open-Meteo: +{novos_om} dia(s) faltantes até {ultima_om.strftime('%d/%m/%Y')} via {origem_coord_om}"
         )
 
-    # Mantém apenas datas novas ainda não presentes no banco e não futuras
-    df_ciiagro = df_ciiagro[df_ciiagro["data"].dt.date <= hoje].copy()
-    if datas_existentes:
-        df_ciiagro = df_ciiagro[~df_ciiagro["data"].dt.date.isin(datas_existentes)].copy()
+    if not partes_msg:
+        ultima_db = max(datas_existentes) if datas_existentes else hoje
+        return (
+            f"Base de {cidade.upper()} (Estação CIIAGRO ID {estacao_id}) já está sincronizada "
+            f"no SQLite até {ultima_db.strftime('%d/%m/%Y')}."
+        )
 
-    if df_ciiagro.empty:
-        sincronizar_umidade_api_banco_db(cidade, estado)
-        return f"Base CIIAGRO (Estação ID {estacao_id}) já possui todos os registros publicados no banco."
-
-    # Tratamento de outliers de temperatura antes da inserção no SQLite
-    df_tratado, qtd_outliers = tratar_outliers_temperatura(df_ciiagro)
-
-    # Busca umidade relativa (%) diretamente da API externa (sem calcular por fórmula)
-    d_ini_u = df_tratado["data"].min().date()
-    d_fim_u = df_tratado["data"].max().date()
-    df_umid_api = buscar_umidade_api_open_meteo(cidade, estado, d_ini_u, d_fim_u)
-    if not df_umid_api.empty:
-        df_tratado["data_key"] = df_tratado["data"].dt.strftime("%Y-%m-%d")
-        df_umid_api["data_key"] = df_umid_api["data"].dt.strftime("%Y-%m-%d")
-        mapa_u = dict(zip(df_umid_api["data_key"], df_umid_api["umidade"]))
-        df_tratado["umidade"] = df_tratado["data_key"].map(mapa_u)
-        df_tratado = df_tratado.drop(columns=["data_key"])
-
-    salvar_dados_db(
-        cidade=cidade,
-        df=df_tratado,
-        fonte=f"CIIAGRO Atemporal (Estação ID {estacao_id})",
-        codigo_ciiagro=estacao_id,
-    )
-
-    sincronizar_umidade_api_banco_db(cidade, estado)
-
-    ultima_efetiva = df_tratado["data"].max().strftime("%d/%m/%Y")
-    msg_out = f" | Outliers de temperatura corrigidos: {qtd_outliers}" if qtd_outliers > 0 else ""
-    return (
-        f"Download incremental CIIAGRO concluído (Estação ID {estacao_id}): "
-        f"{len(df_tratado)} novo(s) registro(s) adicionado(s) até {ultima_efetiva}{msg_out}."
-    )
+    return " | ".join(partes_msg) + "."
 
 
 # ==============================================================================
 # FUNÇÕES AUXILIARES DE MÉDIA ANUAL COMPLETA E ÍNDICES BIOCLIMÁTICOS
 # ==============================================================================
 def calcular_chuva_media_anual_completa(df_base: pd.DataFrame, min_dias_ano: int = 350) -> Tuple[float, int]:
-    """
-    Calcula a média anual de precipitação considerando APENAS anos completos
-    (com pelo menos `min_dias_ano` registros), evitando distorções causadas por
-    anos parciais no início ou no fim da série histórica ou da projeção.
-    """
     if df_base.empty:
         return 0.0, 0
 
@@ -1175,11 +1352,6 @@ def calcular_indices_bioclimaticos(
     t_max: np.ndarray,
     umidade: np.ndarray,
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Calcula:
-    1) Índice de Favorabilidade Bioclimática (0 a 100)
-    2) Índice de Estresse Térmico e Hídrico Seco (0 a 100)
-    """
     fator_temp = np.clip(1.0 - np.abs(t_med_14d - 26.0) / 10.0, 0.0, 1.0)
     fator_umid = np.clip((umidade_14d - 50.0) / 40.0, 0.0, 1.0)
     fator_chuva = np.clip(chuva_14d / 80.0, 0.0, 1.0)
@@ -1195,10 +1367,6 @@ def calcular_indices_bioclimaticos(
 
 
 def renderizar_explicacao_e_legenda_indices():
-    """
-    Exibe uma seção didática explicando o que são e como interpretar cada faixa
-    de valor dos índices de Favorabilidade Bioclimática e Estresse Térmico-Hídrico Seco.
-    """
     with st.expander("📖 Guia Didático & Legenda dos Índices (Favorabilidade Bioclimática e Estresse Térmico-Hídrico Seco)", expanded=True):
         c_exp1, c_exp2 = st.columns(2)
 
@@ -1249,7 +1417,6 @@ def enriquecer_features_climaticas(df: pd.DataFrame) -> pd.DataFrame:
     df["dia_ano"] = df["data"].dt.dayofyear
     df["ano_mes"] = df["data"].dt.to_period("M").astype(str)
 
-    # Garante t_med caso ausente; umidade vem diretamente da API externa (sem cálculo por fórmula)
     if df["t_med"].isna().any():
         df["t_med"] = df["t_med"].fillna(((df["t_max"] + df["t_min"]) / 2.0).round(2))
     df["umidade"] = pd.to_numeric(df["umidade"], errors="coerce")
@@ -1301,7 +1468,6 @@ def enriquecer_features_climaticas(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def classificar_regimes_climaticos(df: pd.DataFrame) -> pd.DataFrame:
-    """Agrupa meses em regimes climáticos via K-Means."""
     mensal = (
         df.groupby("ano_mes", as_index=False)
         .agg(
@@ -1344,10 +1510,6 @@ def gerar_previsao_lightgbm(
     anos_horizonte: int = 3,
     fator_chuva: float = 1.0,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """
-    Projeta os próximos `anos_horizonte` anos usando LightGBM (LGBMRegressor)
-    treinado exclusivamente sobre a série histórica da CIIAGRO.
-    """
     df_treino = (
         df.dropna(subset=["t_min", "t_med", "t_max", "umidade", "precipitacao"])
         .sort_values("data")
@@ -1425,7 +1587,6 @@ def gerar_previsao_lightgbm(
     prev_diaria["t_min"] = np.minimum(prev_diaria["t_min"], prev_diaria["t_med"] - 0.5)
     prev_diaria["t_max"] = np.maximum(prev_diaria["t_max"], prev_diaria["t_med"] + 0.5)
 
-    # Precipitação com LightGBM calibrada à média anual histórica (ignorando anos parciais)
     chuva_hist = df_treino["precipitacao"].fillna(0.0).values
     lgb_chuva = LGBMRegressor(
         n_estimators=200,
@@ -1466,7 +1627,6 @@ def gerar_previsao_lightgbm(
     prev_diaria["precipitacao_p10"] = np.round(prev_diaria["precipitacao"] * 0.75, 1)
     prev_diaria["precipitacao_p90"] = np.round(prev_diaria["precipitacao"] * 1.25, 1)
 
-    # Cálculo dos índices na projeção com continuidade dos últimos 13 dias históricos
     cauda_hist = df_treino.tail(13)
     t_med_comb = np.concatenate([cauda_hist["t_med"].values, prev_diaria["t_med"].values])
     umid_comb = np.concatenate([cauda_hist["umidade"].values, prev_diaria["umidade"].values])
@@ -1486,7 +1646,6 @@ def gerar_previsao_lightgbm(
     prev_diaria["indice_favorabilidade_bio"] = bio_fut
     prev_diaria["indice_estresse_seco"] = estresse_fut
 
-    # Bandas de incerteza P10–P90 para os índices
     t_med_14d_p10 = (
         pd.Series(np.concatenate([cauda_hist["t_med"].values, prev_diaria["t_med_p10"].values]))
         .rolling(14, min_periods=1).mean().iloc[len(cauda_hist):].values
@@ -1665,9 +1824,9 @@ def gerar_insights_series(
                 f"Favorabilidade {bio_prev_med:.1f} | Estresse seco {estresse_prev_med:.1f}"
             ),
             "detalhe": (
-                "O modelo LightGBM treinado exclusivamente sobre os dados da estação CIIAGRO mantém o ciclo sazonal "
-                "característico da localidade, calibra o volume anual de precipitação ignorando anos parciais e projeta "
-                "os índices de favorabilidade bioclimática e de estresse térmico-hídrico seco para os próximos anos."
+                "O modelo LightGBM treinado sobre a série histórica da estação CIIAGRO (com complemento Open-Meteo "
+                "quando necessário até hoje) mantém o ciclo sazonal da localidade, calibra o volume anual de precipitação "
+                "ignorando anos parciais e projeta os índices bioclimáticos para os próximos anos."
             ),
         })
 
@@ -1682,13 +1841,8 @@ def gerar_analise_estrategica_agro(
     prev_diaria: Optional[pd.DataFrame] = None,
     horizonte_anos: int = 3,
 ) -> dict:
-    """
-    Calcula indicadores agrometeorológicos estratégicos para planejamento de safra,
-    irrigação, pulverização e manejo fitossanitário, integrando o histórico CIIAGRO
-    com a previsão dos anos subsequentes gerada pelo LightGBM.
-    """
     df_hist_part = df_vis[["data", "t_min", "t_med", "t_max", "umidade", "precipitacao"]].copy()
-    df_hist_part["origem_serie"] = "Histórico CIIAGRO"
+    df_hist_part["origem_serie"] = "Histórico CIIAGRO / Base"
 
     if prev_diaria is not None and not prev_diaria.empty:
         df_prev_part = prev_diaria[["data", "t_min", "t_med", "t_max", "umidade", "precipitacao"]].copy()
@@ -1798,6 +1952,7 @@ def gerar_analise_estrategica_agro(
         "cal_mensal": cal_mensal,
         "resumo_anual_agro": resumo_anual_agro,
     }
+
 
 # ==============================================================================
 # PERFIS AGRONÔMICOS POR CULTURA E ANÁLISE ESPECÍFICA DE SAFRA
@@ -1919,14 +2074,6 @@ PERFIS_CULTURAS_AGRO: Dict[str, dict] = {
 
 
 def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> dict:
-    """
-    Calcula métricas agrometeorológicas personalizadas para a cultura selecionada:
-    - Evapotranspiração da Cultura (ETc = ETo * Kc) e Balanço Hídrico da Cultura (Chuva - ETc)
-    - Graus-Dia específicos da cultura (GDD com T_base da cultura) e ciclos possíveis por ano
-    - Dias em Conforto Térmico Ótimo, Dias de Estresse por Calor Crítico e Dias de Frio Crítico
-    - Índice de Adequação Climática Mensal (0 a 100) específico da cultura
-    - Insights agronômicos personalizados para a cultura
-    """
     perfil = PERFIS_CULTURAS_AGRO[nome_cultura]
     df_c = df_ag.copy()
 
@@ -1976,8 +2123,6 @@ def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> 
     cal_cult["dias_alerta_sanit"] = cal_cult["dias_sanit_tot"] / n_anos
     cal_cult["dias_pulverizacao"] = cal_cult["dias_pulv_tot"] / n_anos
 
-    # Índice de Adequação Climática Mensal da Cultura (0 a 100)
-    # Combina adequação térmica (45%), disponibilidade hídrica Chuva/ETc (40%) e ausência de extremos térmicos (15%)
     t_centro = (t_opt_min + t_opt_max) / 2.0
     meia_faixa = max(2.0, (t_opt_max - t_opt_min) / 2.0)
     score_temp = np.clip(1.0 - np.maximum(0.0, np.abs(cal_cult["t_med"] - t_centro) - meia_faixa) / 8.0, 0.0, 1.0)
@@ -2007,7 +2152,6 @@ def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> 
 
     cal_cult["recomendacao_cultura"] = cal_cult.apply(recomendar_operacao_cultura, axis=1)
 
-    # Histórico + Previsão anual específico da cultura
     anual_cult = df_c.groupby(["ano", "origem_serie"], as_index=False).agg(
         dias=("data", "count"),
         chuva_mm=("precipitacao", "sum"),
@@ -2024,7 +2168,6 @@ def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> 
         anual_cult["origem_serie"].str.startswith("Previsão"), " (Prev.)", ""
     )
 
-    # Geração de insights personalizados para a cultura escolhida
     anos_comp = anual_cult[anual_cult["dias"] >= 350]
     base_anos = anos_comp if not anos_comp.empty else anual_cult
 
@@ -2060,7 +2203,7 @@ def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> 
         {
             "titulo": f"{perfil['icone']} Balanço Hídrico Específico ({nome_cultura}, Kc = {kc:.2f}): {saldo_cult_anual:+.0f} mm/ano",
             "texto": (
-                f"A demanda hídrica média estimada da cultura ($ET_c = ET_o \times {kc:.2f}$) é de **{etc_anual_med:.0f} mm/ano**, "
+                f"A demanda hídrica média estimada da cultura ($ET_c = ET_o \\times {kc:.2f}$) é de **{etc_anual_med:.0f} mm/ano**, "
                 f"frente a uma precipitação média de **{chuva_anual_med:.0f} mm/ano** ({status_pluv}). "
                 f"O mês de maior adequação climática é **{melhor_mes_row['mes_nome']}** (índice {melhor_mes_row['indice_adequacao_cultura']:.0f}/100) "
                 f"e o mais restritivo é **{pior_mes_row['mes_nome']}** (índice {pior_mes_row['indice_adequacao_cultura']:.0f}/100)."
@@ -2071,8 +2214,8 @@ def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> 
             "texto": (
                 f"A cultura permanece em média **{dias_conforto_med:.0f} dias/ano** dentro da faixa térmica ótima "
                 f"({t_opt_min:.0f}–{t_opt_max:.0f} °C). Por outro lado, ocorrem em média **{dias_calor_med:.1f} dias/ano** "
-                f"acima do limiar crítico de calor ($T_{{máx}} \ge {t_crit_calor:.0f}\text{{ °C}}$) e **{dias_frio_med:.1f} dias/ano** "
-                f"abaixo do limiar de frio ($T_{{mín}} \le {t_crit_frio:.0f}\text{{ °C}}$)."
+                f"acima do limiar crítico de calor ($T_{{máx}} \\ge {t_crit_calor:.0f}\\text{{ °C}}$) e **{dias_frio_med:.1f} dias/ano** "
+                f"abaixo do limiar de frio ($T_{{mín}} \\le {t_crit_frio:.0f}\\text{{ °C}}$)."
             ),
         },
         {
@@ -2102,25 +2245,14 @@ def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> 
     }
 
 
-
-
-
 # ==============================================================================
 # ANÁLISE ESTATÍSTICA DE TENDÊNCIA — TESTE DE MANN-KENDALL & DECLIVIDADE DE SEN
 # ==============================================================================
 def _normal_cdf(z: float) -> float:
-    """Função de distribuição acumulada da Normal Padrão N(0, 1)."""
     return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
 
 
 def calcular_mann_kendall_sen(serie: pd.Series, alpha: float = 0.05) -> dict:
-    """
-    Executa o teste não-paramétrico de tendência de Mann-Kendall (com correção
-    exata de empates na variância Var(S)) e estima a magnitude da tendência pela
-    Declividade de Sen (Sen's Slope).
-    Compatível diretamente com NumPy/Python puro (sem exigir bibliotecas externas
-    adicionais, ou aproveitando `pymannkendall` se instalado).
-    """
     s_clean = pd.to_numeric(serie, errors="coerce").dropna().values.astype(float)
     n = len(s_clean)
     if n < 4:
@@ -2137,13 +2269,11 @@ def calcular_mann_kendall_sen(serie: pd.Series, alpha: float = 0.05) -> dict:
             "intercepto": np.nan,
         }
 
-    # Cálculo da estatística S de Mann-Kendall
     s_stat = 0.0
     for k in range(n - 1):
         diffs = s_clean[k + 1 :] - s_clean[k]
         s_stat += float(np.sum(np.sign(diffs)))
 
-    # Correção de empates (ties) na variância Var(S)
     _, counts = np.unique(s_clean, return_counts=True)
     tie_counts = counts[counts > 1]
     tie_term = float(np.sum(tie_counts * (tie_counts - 1) * (2 * tie_counts + 5)))
@@ -2162,7 +2292,6 @@ def calcular_mann_kendall_sen(serie: pd.Series, alpha: float = 0.05) -> dict:
     denom_tau = n * (n - 1) / 2.0
     tau = s_stat / denom_tau if denom_tau > 0 else 0.0
 
-    # Declividade de Sen (mediana de todas as inclinações par-a-par)
     slopes = []
     for i in range(n - 1):
         dt_ij = np.arange(i + 1, n) - i
@@ -2200,12 +2329,6 @@ def executar_analise_mann_kendall_completa(
     escala: str = "Mensal",
     alpha: float = 0.05,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """
-    Agrega os dados na escala escolhida ('Mensal' ou 'Anual (Anos Completos)') e
-    aplica o teste de Mann-Kendall + Declividade de Sen para todas as variáveis
-    climáticas e índices derivados.
-    Retorna: (df_resultados_mk, df_agregado_usado)
-    """
     df_tmp = df_vis.copy()
 
     if escala == "Anual (Anos Completos)":
@@ -2279,15 +2402,12 @@ def executar_analise_mann_kendall_completa(
 
 
 def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) -> list[dict]:
-    """Gera insights estatísticos e climatológicos detalhados a partir dos resultados Mann-Kendall."""
     insights = []
     if df_mk.empty:
         return insights
 
     sig_df = df_mk[df_mk["Significativa"] == True]
-    nao_sig_df = df_mk[df_mk["Significativa"] == False]
 
-    # 1. Visão Geral de Significância Estatística
     if len(sig_df) > 0:
         nomes_sig = ", ".join(
             f"**{r['Variável']}** ({r['Diagnóstico (α = {:.2f})'.format(alpha)]}, p = {r['p-valor']:.4f}, Δ10a = {r['Variação Projetada (/10 anos)']:+.2f} {r['Unidade']})"
@@ -2305,13 +2425,12 @@ def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) 
         insights.append({
             "titulo": f"⚖️ Estabilidade Estatística Predominante na Escala {escala} (nenhuma variável com p < {alpha:.2f})",
             "texto": (
-                f"Nenhuma das {len(df_mk)} variáveis analisadas atingiu significância estatística ao nível $\alpha = {alpha:.2f}$. "
+                f"Nenhuma das {len(df_mk)} variáveis analisadas atingiu significância estatística ao nível $\\alpha = {alpha:.2f}$. "
                 "Isso sugere que, na janela selecionada, a variabilidade interanual e sazonal domina sobre qualquer "
                 "tendência monotônica de longo prazo."
             ),
         })
 
-    # 2. Assimetria Térmica (Tmáx vs Tmín vs Amplitude)
     row_tmax = df_mk[df_mk["variavel_col"] == "t_max"]
     row_tmin = df_mk[df_mk["variavel_col"] == "t_min"]
     row_amp = df_mk[df_mk["variavel_col"] == "amplitude_termica"]
@@ -2342,7 +2461,6 @@ def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) 
             ),
         })
 
-    # 3. Balanço Hídrico (Precipitação e Umidade Relativa)
     row_chuva = df_mk[df_mk["variavel_col"] == "precipitacao"]
     row_umid = df_mk[df_mk["variavel_col"] == "umidade"]
     if not row_chuva.empty and not row_umid.empty:
@@ -2358,11 +2476,10 @@ def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) 
             "texto": (
                 f"A precipitação apresenta taxa estimada de **{d10_ch:+.1f} mm/década** e a umidade relativa de "
                 f"**{d10_ur:+.2f} %/década**. Séries pluviométricas costumam ter alta variância interanual (anos de El Niño / La Niña), "
-                "portanto valores de $|\tau| < 0{,}15$ com $p \ge 0{,}05$ indicam oscilação cíclica sem ruptura definitiva do regime de chuvas."
+                "portanto valores de $|\\tau| < 0{,}15$ com $p \\ge 0{,}05$ indicam oscilação cíclica sem ruptura definitiva do regime de chuvas."
             ),
         })
 
-    # 4. Impactos Aplicados (Favorabilidade Bioclimática e Estresse Seco)
     row_bio = df_mk[df_mk["variavel_col"] == "indice_favorabilidade_bio"]
     row_est = df_mk[df_mk["variavel_col"] == "indice_estresse_seco"]
     if not row_bio.empty and not row_est.empty:
@@ -2391,8 +2508,9 @@ def main():
 
     st.title("🌦️ Observatório do Clima — (2016–Hoje + 3 Anos)")
     st.caption(
-        "Coleta automatizada e exclusiva das estações meteorológicas da CIIAGRO (http://www.ciiagro.org.br/atemporal) "
-        "desde 01/01/2016 até hoje, com tratamento de outliers de temperatura, armazenamento em SQLite e previsão LightGBM. | "
+        "Coleta das estações meteorológicas da CIIAGRO (http://www.ciiagro.org.br/atemporal) desde 01/01/2016, "
+        "com complemento automático pela Open-Meteo (via latitude/longitude do SQLite) quando a estação não alcança hoje, "
+        "tratamento de outliers de temperatura, armazenamento em SQLite e previsão LightGBM. | "
         "**Desenvolvido por: Marco Antonio Mansur Biagi**"
     )
 
@@ -2450,7 +2568,7 @@ def main():
 
     chave_estado = f"sincronizado_ciiagro_{cidade.strip().upper()}_{estacao_id_manual.strip()}"
     if btn_atualizar or btn_reconstruir or chave_estado not in st.session_state:
-        with st.spinner(f"Buscando dados exclusivamente da CIIAGRO para {cidade} (ID {estacao_id_manual}) desde 01/01/2016..."):
+        with st.spinner(f"Sincronizando CIIAGRO (ID {estacao_id_manual}) e complemento Open-Meteo até hoje para {cidade}..."):
             try:
                 msg = sincronizar_dados_cidade(
                     cidade=cidade,
@@ -2458,14 +2576,14 @@ def main():
                     estacao_id_manual=estacao_id_manual,
                     forcar_completo=btn_reconstruir,
                 )
-                sincronizar_umidade_api_banco_db(cidade, estado)
+                sincronizar_umidade_api_banco_db(cidade, estado, estacao_id=estacao_id_manual)
                 st.session_state[chave_estado] = True
                 st.session_state["sync_version"] += 1
                 st.session_state["ultima_msg_sync"] = msg
                 if btn_atualizar or btn_reconstruir:
                     st.rerun()
             except Exception as e:
-                st.error(f"Erro na coleta de dados da CIIAGRO: {e}")
+                st.error(f"Erro na coleta de dados: {e}")
 
     if "ultima_msg_sync" in st.session_state and st.session_state["ultima_msg_sync"]:
         st.toast(st.session_state["ultima_msg_sync"], icon="✅")
@@ -2474,7 +2592,7 @@ def main():
     df_raw = carregar_dados_db(cidade)
     if df_raw.empty:
         st.warning(
-            f"Nenhum registro da CIIAGRO encontrado no banco para **{cidade}** (ID {estacao_id_manual}). "
+            f"Nenhum registro encontrado no banco para **{cidade}** (ID {estacao_id_manual}). "
             "Clique em '♻️ Rebaixar CIIAGRO' na barra lateral para baixar os dados."
         )
         st.stop()
@@ -2487,10 +2605,10 @@ def main():
         for orig, qtd in df["origem_provedor"].fillna("CIIAGRO").value_counts().items()
     )
     st.info(
-        f"**Base SQLite ativa (Exclusiva CIIAGRO):** `{cidade.upper()}` (Estação ID `{estacao_id_manual}`) | "
+        f"**Base SQLite ativa:** `{cidade.upper()}` (Estação ID `{estacao_id_manual}`) | "
         f"**Período armazenado:** {min_dt.strftime('%d/%m/%Y')} até {max_dt.strftime('%d/%m/%Y')} "
         f"({len(df):,} dias) | **Origem dos dados:** {origens_resumo} | "
-        "**Umidade Relativa:** obtida via API Open-Meteo (sem cálculo por fórmula)"
+        "**Complemento até hoje:** Open-Meteo via lat/lon do SQLite quando CIIAGRO não alcança hoje"
     )
 
     intervalo = st.slider(
@@ -2617,9 +2735,11 @@ def main():
         f"**{periodo_cdd_str}**."
     )
 
-    with st.expander("📡 Nota Metodológica: Como a Umidade Relativa é obtida via API (sem cálculo)", expanded=False):
+    with st.expander("📡 Nota Metodológica: CIIAGRO, Complemento Open-Meteo e Umidade Relativa", expanded=False):
         st.markdown("""
-Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura Máxima ($T_{\text{máx}}$)**, **Temperatura Mínima ($T_{\text{mín}}$)** e **Precipitação**, a **Umidade Relativa média diária ($\text{UR}$, em %)** é buscada diretamente da **API Open-Meteo** (`relative_humidity_2m_mean` — *Archive API* para o período histórico e *Forecast API* para os dias recentes) para as coordenadas da cidade, sem cálculo por fórmula no script, e gravada na coluna `umidade` do banco SQLite.
+- **Fonte principal (`CIIAGRO`):** coleta os dados históricos disponíveis no portal CIIAGRO Atemporal para a estação selecionada.
+- **Complemento até hoje (`OPEN-METEO`):** quando a estação CIIAGRO ainda não possui publicação até a data de hoje, os dias faltantes são buscados na **API Open-Meteo** utilizando a **latitude e longitude** gravadas no banco SQLite para a cidade/estação.
+- **Umidade Relativa (`UR`, em %):** buscada diretamente da **API Open-Meteo** (`relative_humidity_2m_mean`) sem cálculo por fórmula no script e persistida na coluna `umidade` do SQLite.
         """)
 
     with st.spinner("Gerando projeção LightGBM..."):
@@ -2863,7 +2983,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
         st.subheader(f"Índices Aplicados: Favorabilidade Bioclimática, Graus-Dia e Estresse Seco (Histórico + Previsão +{horizonte_anos} Anos)")
         st.caption(
             "📌 **Série contínua com previsão LightGBM:** todos os gráficos e tabelas desta aba combinam os dados "
-            f"observados da CIIAGRO com a projeção dos **{horizonte_anos} anos subsequentes** gerada pelo LightGBM."
+            f"observados com a projeção dos **{horizonte_anos} anos subsequentes** gerada pelo LightGBM."
         )
         renderizar_explicacao_e_legenda_indices()
 
@@ -2876,7 +2996,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
             fig_bio.add_trace(go.Scatter(
                 x=hist_app_recente["data"],
                 y=hist_app_recente["indice_favorabilidade_bio"],
-                name="Histórico CIIAGRO (Últimos 2 Anos)",
+                name="Histórico (Últimos 2 Anos)",
                 line=dict(color="#0284c7"),
             ))
             fig_bio.add_trace(go.Scatter(
@@ -2904,7 +3024,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
             fig_sec.add_trace(go.Scatter(
                 x=hist_app_recente["data"],
                 y=hist_app_recente["indice_estresse_seco"],
-                name="Histórico CIIAGRO (Últimos 2 Anos)",
+                name="Histórico (Últimos 2 Anos)",
                 line=dict(color="#9a3412"),
             ))
             fig_sec.add_trace(go.Scatter(
@@ -2931,7 +3051,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
             estresse_medio=("indice_estresse_seco", "mean"),
             dias=("data", "count"),
         )
-        gd_hist_anual["Origem"] = "Histórico CIIAGRO"
+        gd_hist_anual["Origem"] = "Histórico"
 
         prev_tmp_gd = prev_diaria.copy()
         prev_tmp_gd["graus_dia_base10"] = np.maximum(0.0, prev_tmp_gd["t_med"] - 10.0)
@@ -2955,7 +3075,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
             color="Origem",
             text_auto=".0f",
             color_discrete_map={
-                "Histórico CIIAGRO": "#2563eb",
+                "Histórico": "#2563eb",
                 f"Previsão LightGBM (+{horizonte_anos} Anos)": "#f59e0b",
             },
             title=f"Acúmulo Anual de Graus-Dia (Base 10 °C) — Histórico + Previsão ({horizonte_anos} Anos)",
@@ -2987,10 +3107,9 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
         st.subheader(f"Projeção Climática com LightGBM — Próximos {horizonte_anos} Anos")
         st.caption(
             "📌 **Como ler esta seção de previsões:** o LightGBM projeta temperatura, umidade e precipitação "
-            "respeitando a sazonalidade anual e o regime pluviométrico histórico da estação CIIAGRO (calibrado apenas "
-            "sobre anos completos); a partir dessas variáveis projetadas (com continuidade da janela de 14 dias da base "
-            "histórica), também são estimados o **Índice de Favorabilidade Bioclimática** e o **Índice de Estresse "
-            "Térmico e Hídrico Seco**."
+            "respeitando a sazonalidade anual e o regime pluviométrico histórico (calibrado apenas sobre anos completos); "
+            "a partir dessas variáveis projetadas (com continuidade da janela de 14 dias da base histórica), também são "
+            "estimados o **Índice de Favorabilidade Bioclimática** e o **Índice de Estresse Térmico e Hídrico Seco**."
         )
 
         chuva_anual_proj_comp, qtd_anos_proj_comp = calcular_chuva_media_anual_completa(prev_diaria)
@@ -3199,16 +3318,16 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
 
         col_dl1, col_dl2 = st.columns(2)
         col_dl1.download_button(
-            "⬇️ Baixar Histórico Completo CIIAGRO (CSV)",
+            "⬇️ Baixar Histórico Completo (CSV)",
             data=df.to_csv(index=False).encode("utf-8"),
-            file_name=f"historico_ciiagro_{cidade.lower()}_2016_hoje.csv",
+            file_name=f"historico_clima_{cidade.lower()}_2016_hoje.csv",
             mime="text/csv",
             use_container_width=True,
         )
         col_dl2.download_button(
             f"⬇️ Baixar Previsão {horizonte_anos} Anos LightGBM (CSV)",
             data=prev_diaria.to_csv(index=False).encode("utf-8"),
-            file_name=f"previsao_lgbm_ciiagro_{cidade.lower()}_{horizonte_anos}_anos.csv",
+            file_name=f"previsao_lgbm_{cidade.lower()}_{horizonte_anos}_anos.csv",
             mime="text/csv",
             use_container_width=True,
         )
@@ -3219,7 +3338,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
     elif aba_ativa == opcoes_abas[6]:
         st.subheader(f"🌾 Inteligência Estratégica para o Agronegócio — {cidade.upper()} (Histórico + Previsão {horizonte_anos} Anos)")
         st.caption(
-            "📌 **Como usar esta aba:** traduz os dados meteorológicos da estação CIIAGRO e a projeção dos "
+            "📌 **Como usar esta aba:** traduz os dados meteorológicos e a projeção dos "
             f"**{horizonte_anos} anos subsequentes (LightGBM)** em indicadores práticos para tomada de decisão no campo — "
             "planejamento de janela de plantio e colheita, balanço hídrico (Chuva vs. Evapotranspiração), janelas ideais "
             "de pulverização, acúmulo térmico (Graus-Dia) e alertas fitossanitários."
@@ -3389,7 +3508,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
         st.download_button(
             "⬇️ Baixar Calendário Estratégico Agro (CSV)",
             data=tabela_cal_agro.to_csv(index=False).encode("utf-8"),
-            file_name=f"estrategia_agro_ciiagro_{cidade.lower()}.csv",
+            file_name=f"estrategia_agro_{cidade.lower()}.csv",
             mime="text/csv",
         )
 
@@ -3400,7 +3519,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
         st.subheader("🌱 Análise Estratégica Personalizada por Cultura")
         st.caption(
             "📌 **Como usar esta seção:** selecione uma cultura agrícola abaixo para recalcular o balanço hídrico "
-            "específico da cultura ($ET_c = ET_o \times K_c$), o acúmulo de Graus-Dia na temperatura-base da espécie, "
+            "específico da cultura ($ET_c = ET_o \\times K_c$), o acúmulo de Graus-Dia na temperatura-base da espécie, "
             "o índice mensal de adequação climática, alertas térmicos/fitossanitários e recomendações de manejo."
         )
 
@@ -3417,7 +3536,6 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
         anual_cult = res_cult["anual_cult"]
         kpis_c = res_cult["kpis"]
 
-        # Ficha técnica resumida da cultura escolhida
         st.info(
             f"{perfil_c['icone']} **Parâmetros Agronômicos de Referência — {cultura_selecionada}:** "
             f"**$T_{{base}}$:** {perfil_c['t_base']:.1f} °C | "
@@ -3428,7 +3546,6 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
             f"**Ciclo Térmico:** {perfil_c['gdd_ciclo']:.0f} GDD"
         )
 
-        # KPIs específicos da cultura
         ck1, ck2, ck3, ck4, ck5 = st.columns(5)
         ck1.metric(
             f"💧 Saldo Hídrico ({cultura_selecionada})",
@@ -3457,19 +3574,17 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
         )
         st.caption(
             f"📌 **Explicação dos cartões da cultura ({cultura_selecionada}):** exibem o saldo hídrico específico "
-            f"(Chuva menos $ET_c$), os Graus-Dia acumulados acima de $T_{{base}} = {perfil_c['t_base']:.1f}\text{{ °C}}$, "
+            f"(Chuva menos $ET_c$), os Graus-Dia acumulados acima de $T_{{base}} = {perfil_c['t_base']:.1f}\\text{{ °C}}$, "
             "a adequação climática média mensal (0–100), os dias críticos de calor extremo para a espécie e os dias "
             "favoráveis às principais doenças/pragas da cultura."
         )
 
-        # Insights automáticos personalizados para a cultura
         st.markdown(f"### 💡 Insights Estratégicos para **{cultura_selecionada}**")
         for ins_c in res_cult["insights_cultura"]:
             with st.container(border=True):
                 st.markdown(f"**{ins_c['titulo']}**")
                 st.write(ins_c["texto"])
 
-        # Gráficos específicos da cultura
         col_cg1, col_cg2 = st.columns(2)
         with col_cg1:
             fig_cult_bh = go.Figure()
@@ -3514,7 +3629,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
             st.plotly_chart(fig_cult_adeq, use_container_width=True)
             st.caption(
                 f"📌 **Explicação do gráfico:** sintetiza de 0 a 100 o quanto cada mês oferece temperatura ótima, "
-                f"suprimento hídrico ($\text{{Chuva}}/ET_c$) e baixo estresse térmico extremo para **{cultura_selecionada}**."
+                f"suprimento hídrico ($\\text{{Chuva}}/ET_c$) e baixo estresse térmico extremo para **{cultura_selecionada}**."
             )
 
         col_cg3, col_cg4 = st.columns(2)
@@ -3558,7 +3673,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
                 text_auto=".0f",
                 color="origem_serie",
                 color_discrete_map={
-                    "Histórico CIIAGRO": "#0d9488",
+                    "Histórico CIIAGRO / Base": "#0d9488",
                     f"Previsão LightGBM (+{horizonte_anos} Anos)": "#f59e0b",
                 },
                 title=f"Acúmulo Anual de GDD (Base {perfil_c['t_base']:.1f} °C) — Histórico + Previsão ({horizonte_anos} Anos)",
@@ -3566,11 +3681,10 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
             )
             st.plotly_chart(fig_cult_gdd, use_container_width=True)
             st.caption(
-                f"📌 **Explicação do gráfico:** mostra o total anual de unidades térmicas ($T_{{base}} = {perfil_c['t_base']:.1f}\text{{ °C}}$) "
+                f"📌 **Explicação do gráfico:** mostra o total anual de unidades térmicas ($T_{{base}} = {perfil_c['t_base']:.1f}\\text{{ °C}}$) "
                 f"e quantos ciclos completos ({perfil_c['gdd_ciclo']:.0f} GDD/ciclo) a energia térmica de cada ano comporta."
             )
 
-        # Tabela mensal específica da cultura
         st.markdown(f"**📋 Calendário Agrometeorológico Específico — {cultura_selecionada}:**")
         tabela_cultura_mensal = cal_cult[[
             "mes_nome", "chuva_med", "etc_med", "saldo_cultura_med", "gdd_med",
@@ -3602,7 +3716,7 @@ Como a consulta pública da **CIIAGRO** disponibiliza diariamente **Temperatura 
         st.dataframe(tabela_cultura_anual.round(1), hide_index=True, use_container_width=True)
         st.caption(
             f"📌 **Como ler esta tabela:** compara cada ano histórico e os **{horizonte_anos} anos subsequentes "
-            f"projetados** para **{cultura_selecionada}** quanto ao balanço hídrico ($\text{{Chuva}} - ET_c$), "
+            f"projetados** para **{cultura_selecionada}** quanto ao balanço hídrico ($\\text{{Chuva}} - ET_c$), "
             "unidades térmicas acumuladas e dias críticos."
         )
 
@@ -3635,10 +3749,10 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
 * **Robusto contra valores extremos:** por analisar a **ordem relativa (postos/sinais)** entre os pares de observações no tempo ($x_j - x_i$ para $j > i$), não é distorcido por um único evento atípico isolado.
 
 #### 2. Como interpretar cada métrica da tabela?
-* **Estatística $S$ e Tau de Kendall ($\tau$):** varia de **$-1$ a $+1$**. Valores positivos indicam predominância de aumento ao longo do tempo; valores negativos indicam predominância de queda; valores próximos de $0$ indicam estabilidade.
+* **Estatística $S$ e Tau de Kendall ($\\tau$):** varia de **$-1$ a $+1$**. Valores positivos indicam predominância de aumento ao longo do tempo; valores negativos indicam predominância de queda; valores próximos de $0$ indicam estabilidade.
 * **Estatística $Z$:** mede quantos desvios-padrão a estatística $S$ se afasta de zero (já corrigida para empates na série).
-* **$p$-valor:** probabilidade de a tendência observada ter ocorrido por mero acaso. Quando **$p\text{-valor} < \alpha$** (por exemplo, $p < 0{,}05$ para 95% de confiança), a tendência é considerada **estatisticamente significativa**.
-* **Declividade de Sen (*Sen's Slope*):** estima a **taxa real de mudança por unidade de tempo** (mediana das inclinações entre todos os pares de pontos), permitindo quantificar o ganho ou perda projetada por década ($\Delta / 10\text{ anos}$).
+* **$p$-valor:** probabilidade de a tendência observada ter ocorrido por mero acaso. Quando **$p\\text{-valor} < \\alpha$** (por exemplo, $p < 0{,}05$ para 95% de confiança), a tendência é considerada **estatisticamente significativa**.
+* **Declividade de Sen (*Sen's Slope*):** estima a **taxa real de mudança por unidade de tempo** (mediana das inclinações entre todos os pares de pontos), permitindo quantificar o ganho ou perda projetada por década ($\\Delta / 10\\text{ anos}$).
             """)
 
         col_mk_cfg1, col_mk_cfg2 = st.columns(2)
@@ -3662,7 +3776,6 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
             alpha=alpha_mk,
         )
 
-        # KPIs resumo do Mann-Kendall
         qtd_sig = int(df_mk_res["Significativa"].sum()) if not df_mk_res.empty else 0
         row_tmed_mk = df_mk_res[df_mk_res["variavel_col"] == "t_med"]
         row_chuva_mk = df_mk_res[df_mk_res["variavel_col"] == "precipitacao"]
@@ -3693,7 +3806,6 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
                 f"τ = {row_chuva_mk['Tau de Kendall (τ)'].iloc[0]:+.3f} | p = {row_chuva_mk['p-valor'].iloc[0]:.4f}",
             )
 
-        # Tabela completa dos resultados Mann-Kendall
         st.markdown("### 📋 Resultados Detalhados do Teste de Mann-Kendall e Declividade de Sen")
         cols_exibir_mk = [
             c for c in df_mk_res.columns
@@ -3706,7 +3818,6 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
             "enquanto a **Declividade de Sen** e a **Variação Projetada (/10 anos)** mostram a magnitude prática da mudança."
         )
 
-        # Gráfico 1: Tau de Kendall por variável + Gráfico 2: Série observada com reta não-paramétrica de Sen
         col_mk_g1, col_mk_g2 = st.columns(2)
         with col_mk_g1:
             fig_tau = px.bar(
@@ -3723,9 +3834,9 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
             fig_tau.add_vline(x=0, line_color="#1f2937", line_width=1)
             st.plotly_chart(fig_tau, use_container_width=True)
             st.caption(
-                "📌 **Explicação do gráfico:** barras à direita de zero ($\tau > 0$) indicam tendência de aumento; "
-                "barras à esquerda ($\tau < 0$) indicam tendência de queda. Barras em vermelho atingiram significância "
-                f"estatística ao nível $\alpha = {alpha_mk:.2f}$."
+                "📌 **Explicação do gráfico:** barras à direita de zero ($\\tau > 0$) indicam tendência de aumento; "
+                "barras à esquerda ($\\tau < 0$) indicam tendência de queda. Barras em vermelho atingiram significância "
+                f"estatística ao nível $\\alpha = {alpha_mk:.2f}$."
             )
 
         with col_mk_g2:
@@ -3768,7 +3879,6 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
                 "Declividade de Sen (vermelha tracejada), mostrando visualmente a inclinação da tendência ao longo da série."
             )
 
-        # Insights detalhados dos resultados Mann-Kendall
         st.markdown("### 💡 Insights Detalhados dos Resultados de Mann-Kendall")
         insights_mk = gerar_insights_mann_kendall(df_mk_res, escala=escala_mk, alpha=alpha_mk)
         for ins in insights_mk:
@@ -3790,14 +3900,14 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
         st.subheader(f"🗄️ Dados Armazenados no Banco SQLite — {cidade.upper()}")
         st.caption(
             "📌 **Como usar esta aba:** exibe todos os registros gravados na tabela `dados_meteorologicos` "
-            "do banco `clima_ciiagro.db` provenientes exclusivamente da estação CIIAGRO para a cidade selecionada "
-            "(ordenados da data mais recente para a mais antiga), permitindo filtrar por ano e exportar em CSV."
+            "do banco `clima_ciiagro.db` para a cidade selecionada (ordenados da data mais recente para a mais antiga), "
+            "permitindo filtrar por ano e exportar em CSV."
         )
 
         df_banco_cidade = carregar_dados_brutos_banco_db(cidade)
 
         if df_banco_cidade.empty:
-            st.warning("Nenhum registro da CIIAGRO encontrado no banco SQLite para esta cidade.")
+            st.warning("Nenhum registro encontrado no banco SQLite para esta cidade.")
         else:
             b_k1, b_k2, b_k3, b_k4 = st.columns(4)
             b_k1.metric("📄 Total de Registros", f"{len(df_banco_cidade):,}")
@@ -3813,7 +3923,7 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
                     data_final=("data", "max"),
                 )
             )
-            st.markdown("**📡 Rastreabilidade da Estação CIIAGRO no Banco:**")
+            st.markdown("**📡 Rastreabilidade das Origens no Banco:**")
             st.dataframe(resumo_origens_db, hide_index=True, use_container_width=True)
 
             anos_disponiveis = sorted(pd.to_datetime(df_banco_cidade["data"]).dt.year.unique().tolist(), reverse=True)
@@ -3846,16 +3956,15 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
             })
             st.dataframe(df_banco_visual, hide_index=True, use_container_width=True, height=480)
             st.caption(
-                "📌 **Como ler esta tabela:** exibe todos os apontamentos gravados no SQLite na mesma ordem visual da CIIAGRO "
-                "(`Data`, `T. Máxima (°C)`, `T. Mínima (°C)`, `T. Média (°C)`, `Umidade (%)`, `Precipitação (mm)`), "
-                "com a coluna `Umidade (%)` obtida diretamente da **API Open-Meteo** e persistida no banco."
+                "📌 **Como ler esta tabela:** exibe todos os apontamentos gravados no SQLite com a coluna `Provedor` "
+                "identificando os registros da `CIIAGRO` e os eventuais dias complementados pela `OPEN-METEO` até hoje."
             )
 
             col_db_dl1, col_db_dl2 = st.columns(2)
             col_db_dl1.download_button(
-                f"⬇️ Baixar Todos os Dados CIIAGRO — {cidade.upper()} (CSV)",
+                f"⬇️ Baixar Todos os Dados — {cidade.upper()} (CSV)",
                 data=df_banco_cidade.to_csv(index=False).encode("utf-8"),
-                file_name=f"banco_sqlite_ciiagro_{cidade.lower()}_completo.csv",
+                file_name=f"banco_sqlite_clima_{cidade.lower()}_completo.csv",
                 mime="text/csv",
                 use_container_width=True,
             )
@@ -3863,7 +3972,7 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
                 col_db_dl2.download_button(
                     f"⬇️ Baixar Dados Filtrados ({len(df_banco_exibir)} linhas) (CSV)",
                     data=df_banco_exibir.to_csv(index=False).encode("utf-8"),
-                    file_name=f"banco_sqlite_ciiagro_{cidade.lower()}_filtrado.csv",
+                    file_name=f"banco_sqlite_clima_{cidade.lower()}_filtrado.csv",
                     mime="text/csv",
                     use_container_width=True,
                 )
@@ -3891,10 +4000,9 @@ O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** ampla
                 mime="text/csv",
             )
 
-
     st.divider()
     st.caption(
-        "🌦️ **Observatório do Clima — CIIAGRO** | Desenvolvido por **Marco Antonio Mansur Biagi**"
+        "🌦️ **Observatório do Clima — CIIAGRO + Complemento Open-Meteo** | Desenvolvido por **Marco Antonio Mansur Biagi**"
     )
 
 
