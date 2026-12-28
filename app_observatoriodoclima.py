@@ -1288,7 +1288,6 @@ def sincronizar_dados_cidade(
                     ultima_ciiagro = df_tratado["data"].max().date()
                     datas_existentes.update(df_tratado["data"].dt.date.tolist())
 
-    # Complementa com Open-Meteo os dias faltantes até hoje (quando a estação CIIAGRO não alcança hoje)
     novos_om, ultima_om, origem_coord_om = _complementar_faltantes_open_meteo_ate_hoje(
         cidade=cidade,
         estado=estado,
@@ -1959,114 +1958,58 @@ def gerar_analise_estrategica_agro(
 # ==============================================================================
 PERFIS_CULTURAS_AGRO: Dict[str, dict] = {
     "Cana-de-Açúcar": {
-        "icone": "🎋",
-        "t_base": 15.0,
-        "t_otima_min": 22.0,
-        "t_otima_max": 32.0,
-        "t_critica_calor": 36.0,
-        "t_critica_frio": 8.0,
-        "kc_medio": 0.95,
-        "chuva_anual_ideal_min": 1200.0,
-        "chuva_anual_ideal_max": 1600.0,
-        "gdd_ciclo": 3200.0,
-        "meses_plantio_ref": [9, 10, 11, 2, 3],
-        "meses_colheita_ref": [5, 6, 7, 8, 9, 10],
+        "icone": "🎋", "t_base": 15.0, "t_otima_min": 22.0, "t_otima_max": 32.0,
+        "t_critica_calor": 36.0, "t_critica_frio": 8.0, "kc_medio": 0.95,
+        "chuva_anual_ideal_min": 1200.0, "chuva_anual_ideal_max": 1600.0, "gdd_ciclo": 3200.0,
+        "meses_plantio_ref": [9, 10, 11, 2, 3], "meses_colheita_ref": [5, 6, 7, 8, 9, 10],
         "doencas_pragas": "Ferrugem alaranjada/marrom, broca-da-cana e cigarrinha-das-raízes (favorecidas por UR ≥ 75% e Tméd 21–29 °C).",
         "manejo_chave": "O déficit hídrico moderado e noites mais frescas no outono/inverno favorecem a maturação e o acúmulo de sacarose (ATR).",
     },
     "Café Arábica": {
-        "icone": "☕",
-        "t_base": 15.0,
-        "t_otima_min": 18.0,
-        "t_otima_max": 23.5,
-        "t_critica_calor": 31.0,
-        "t_critica_frio": 4.0,
-        "kc_medio": 0.90,
-        "chuva_anual_ideal_min": 1200.0,
-        "chuva_anual_ideal_max": 1800.0,
-        "gdd_ciclo": 2400.0,
-        "meses_plantio_ref": [10, 11, 12, 1],
-        "meses_colheita_ref": [5, 6, 7, 8],
+        "icone": "☕", "t_base": 15.0, "t_otima_min": 18.0, "t_otima_max": 23.5,
+        "t_critica_calor": 31.0, "t_critica_frio": 4.0, "kc_medio": 0.90,
+        "chuva_anual_ideal_min": 1200.0, "chuva_anual_ideal_max": 1800.0, "gdd_ciclo": 2400.0,
+        "meses_plantio_ref": [10, 11, 12, 1], "meses_colheita_ref": [5, 6, 7, 8],
         "doencas_pragas": "Ferrugem-do-cafeeiro (Hemileia vastatrix), cercosporiose e bicho-mineiro (alta atenção em picos secos/quentes).",
         "manejo_chave": "Exige estresse hídrico controlado no inverno para uniformizar a florada na primavera, mas calor ≥ 31 °C na florada causa abortamento de chumbinhos.",
     },
     "Soja": {
-        "icone": "🌱",
-        "t_base": 10.0,
-        "t_otima_min": 20.0,
-        "t_otima_max": 30.0,
-        "t_critica_calor": 34.0,
-        "t_critica_frio": 10.0,
-        "kc_medio": 0.85,
-        "chuva_anual_ideal_min": 1100.0,
-        "chuva_anual_ideal_max": 1600.0,
-        "gdd_ciclo": 1650.0,
-        "meses_plantio_ref": [10, 11, 12],
-        "meses_colheita_ref": [2, 3, 4],
+        "icone": "🌱", "t_base": 10.0, "t_otima_min": 20.0, "t_otima_max": 30.0,
+        "t_critica_calor": 34.0, "t_critica_frio": 10.0, "kc_medio": 0.85,
+        "chuva_anual_ideal_min": 1100.0, "chuva_anual_ideal_max": 1600.0, "gdd_ciclo": 1650.0,
+        "meses_plantio_ref": [10, 11, 12], "meses_colheita_ref": [2, 3, 4],
         "doencas_pragas": "Ferrugem-asiática (Phakopsora pachyrhizi), antracnose e percevejos (alta pressão em períodos úmidos com molhamento foliar prolongado).",
         "manejo_chave": "Demanda hídrica crítica no enchimento de grãos (R5–R6); veranicos > 15 dias entre dezembro e fevereiro reduzem drasticamente a produtividade.",
     },
     "Milho (Safra e Safrinha)": {
-        "icone": "🌽",
-        "t_base": 10.0,
-        "t_otima_min": 21.0,
-        "t_otima_max": 30.0,
-        "t_critica_calor": 34.0,
-        "t_critica_frio": 8.0,
-        "kc_medio": 0.90,
-        "chuva_anual_ideal_min": 1100.0,
-        "chuva_anual_ideal_max": 1600.0,
-        "gdd_ciclo": 1550.0,
-        "meses_plantio_ref": [10, 11, 2, 3],
-        "meses_colheita_ref": [3, 4, 7, 8],
+        "icone": "🌽", "t_base": 10.0, "t_otima_min": 21.0, "t_otima_max": 30.0,
+        "t_critica_calor": 34.0, "t_critica_frio": 8.0, "kc_medio": 0.90,
+        "chuva_anual_ideal_min": 1100.0, "chuva_anual_ideal_max": 1600.0, "gdd_ciclo": 1550.0,
+        "meses_plantio_ref": [10, 11, 2, 3], "meses_colheita_ref": [3, 4, 7, 8],
         "doencas_pragas": "Cigarrinha-do-milho (enfezamentos), cercosporiose e lagarta-do-cartucho.",
         "manejo_chave": "Extremamente sensível ao estresse hídrico e calor ≥ 34 °C no pendoamento/polinização (risco de inviabilização do pólen).",
     },
     "Citros (Laranja)": {
-        "icone": "🍊",
-        "t_base": 12.8,
-        "t_otima_min": 22.0,
-        "t_otima_max": 30.0,
-        "t_critica_calor": 35.0,
-        "t_critica_frio": 5.0,
-        "kc_medio": 0.75,
-        "chuva_anual_ideal_min": 1150.0,
-        "chuva_anual_ideal_max": 1650.0,
-        "gdd_ciclo": 2800.0,
-        "meses_plantio_ref": [10, 11, 12, 1],
-        "meses_colheita_ref": [5, 6, 7, 8, 9, 10],
+        "icone": "🍊", "t_base": 12.8, "t_otima_min": 22.0, "t_otima_max": 30.0,
+        "t_critica_calor": 35.0, "t_critica_frio": 5.0, "kc_medio": 0.75,
+        "chuva_anual_ideal_min": 1150.0, "chuva_anual_ideal_max": 1650.0, "gdd_ciclo": 2800.0,
+        "meses_plantio_ref": [10, 11, 12, 1], "meses_colheita_ref": [5, 6, 7, 8, 9, 10],
         "doencas_pragas": "Greening/HLB (psilídeo Diaphorina citri nas brotações), pinta-preta e podridão-floral.",
         "manejo_chave": "As chuvas da primavera disparam fluxos de brotação que exigem controle rigoroso do psilídeo; irrigação no inverno reduz queda de frutos.",
     },
     "Amendoim": {
-        "icone": "🥜",
-        "t_base": 13.0,
-        "t_otima_min": 22.0,
-        "t_otima_max": 30.0,
-        "t_critica_calor": 35.0,
-        "t_critica_frio": 10.0,
-        "kc_medio": 0.80,
-        "chuva_anual_ideal_min": 1000.0,
-        "chuva_anual_ideal_max": 1500.0,
-        "gdd_ciclo": 1750.0,
-        "meses_plantio_ref": [10, 11],
-        "meses_colheita_ref": [2, 3, 4],
+        "icone": "🥜", "t_base": 13.0, "t_otima_min": 22.0, "t_otima_max": 30.0,
+        "t_critica_calor": 35.0, "t_critica_frio": 10.0, "kc_medio": 0.80,
+        "chuva_anual_ideal_min": 1000.0, "chuva_anual_ideal_max": 1500.0, "gdd_ciclo": 1750.0,
+        "meses_plantio_ref": [10, 11], "meses_colheita_ref": [2, 3, 4],
         "doencas_pragas": "Pinta-preta, mancha-castanha e tripes (pressão elevada em períodos quentes e úmidos).",
         "manejo_chave": "Muito cultivado em renovação de canavial; exige solo úmido para penetração do ginóforo e janela seca no arranquio/cura para evitar aflatoxinas.",
     },
     "Pastagem / Pecuária (Braquiária)": {
-        "icone": "🐄",
-        "t_base": 15.0,
-        "t_otima_min": 22.0,
-        "t_otima_max": 32.0,
-        "t_critica_calor": 35.0,
-        "t_critica_frio": 8.0,
-        "kc_medio": 0.85,
-        "chuva_anual_ideal_min": 1100.0,
-        "chuva_anual_ideal_max": 1600.0,
-        "gdd_ciclo": 1200.0,
-        "meses_plantio_ref": [10, 11, 12],
-        "meses_colheita_ref": [5, 6, 7, 8],
+        "icone": "🐄", "t_base": 15.0, "t_otima_min": 22.0, "t_otima_max": 32.0,
+        "t_critica_calor": 35.0, "t_critica_frio": 8.0, "kc_medio": 0.85,
+        "chuva_anual_ideal_min": 1100.0, "chuva_anual_ideal_max": 1600.0, "gdd_ciclo": 1200.0,
+        "meses_plantio_ref": [10, 11, 12], "meses_colheita_ref": [5, 6, 7, 8],
         "doencas_pragas": "Cigarrinha-das-pastagens (explosão populacional após primeiras chuvas contínuas e UR ≥ 75%) e estresse térmico bovino.",
         "manejo_chave": "Permite dimensionar o diferimento de pastagens no fim das águas (março/abril) para garantir massa seca na estiagem de inverno.",
     },
@@ -2143,7 +2086,7 @@ def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> 
         if m in perfil["meses_plantio_ref"] and row["saldo_cultura_med"] >= 0:
             return f"🌱 Janela Ideal de Plantio / Implantação ({nome_cultura})"
         if m in perfil["meses_colheita_ref"] and row["saldo_cultura_med"] < 15:
-            return f"🚜 Janela Favorável de Colheita / Maturação"
+            return "🚜 Janela Favorável de Colheita / Maturação"
         if row["dias_calor_crit"] >= 5:
             return f"🔥 Alerta Térmico (≥{t_crit_calor:.0f}°C) — Priorizar Irrigação / Manejo"
         if row["saldo_cultura_med"] < -25:
@@ -2228,19 +2171,13 @@ def gerar_analise_cultura_especifica(df_ag: pd.DataFrame, nome_cultura: str) -> 
     ]
 
     return {
-        "perfil": perfil,
-        "cal_cult": cal_cult,
-        "anual_cult": anual_cult,
+        "perfil": perfil, "cal_cult": cal_cult, "anual_cult": anual_cult,
         "insights_cultura": insights_cultura,
         "kpis": {
-            "etc_anual_med": etc_anual_med,
-            "saldo_cult_anual": saldo_cult_anual,
-            "gdd_anual_med": gdd_anual_med,
-            "ciclos_med": ciclos_med,
-            "dias_conforto_med": dias_conforto_med,
-            "dias_calor_med": dias_calor_med,
-            "dias_sanit_med": dias_sanit_med,
-            "adequacao_media": cal_cult["indice_adequacao_cultura"].mean(),
+            "etc_anual_med": etc_anual_med, "saldo_cult_anual": saldo_cult_anual,
+            "gdd_anual_med": gdd_anual_med, "ciclos_med": ciclos_med,
+            "dias_conforto_med": dias_conforto_med, "dias_calor_med": dias_calor_med,
+            "dias_sanit_med": dias_sanit_med, "adequacao_media": cal_cult["indice_adequacao_cultura"].mean(),
         },
     }
 
@@ -2257,16 +2194,9 @@ def calcular_mann_kendall_sen(serie: pd.Series, alpha: float = 0.05) -> dict:
     n = len(s_clean)
     if n < 4:
         return {
-            "n": n,
-            "tendencia": "Dados insuficientes (n < 4)",
-            "significativa": False,
-            "p_valor": np.nan,
-            "z": np.nan,
-            "tau": np.nan,
-            "s_stat": np.nan,
-            "var_s": np.nan,
-            "sen_slope": np.nan,
-            "intercepto": np.nan,
+            "n": n, "tendencia": "Dados insuficientes (n < 4)", "significativa": False,
+            "p_valor": np.nan, "z": np.nan, "tau": np.nan, "s_stat": np.nan,
+            "var_s": np.nan, "sen_slope": np.nan, "intercepto": np.nan,
         }
 
     s_stat = 0.0
@@ -2301,26 +2231,17 @@ def calcular_mann_kendall_sen(serie: pd.Series, alpha: float = 0.05) -> dict:
     intercepto = float(np.median(s_clean - sen_slope * np.arange(n)))
 
     if p_valor < alpha:
-        if z_stat > 0:
-            tendencia = "📈 Tendência Crescente Significativa"
-        else:
-            tendencia = "📉 Tendência Decrescente Significativa"
+        tendencia = "📈 Tendência Crescente Significativa" if z_stat > 0 else "📉 Tendência Decrescente Significativa"
         significativa = True
     else:
         tendencia = "➖ Sem Tendência Significativa (Estacionária)"
         significativa = False
 
     return {
-        "n": n,
-        "tendencia": tendencia,
-        "significativa": significativa,
-        "p_valor": round(p_valor, 5),
-        "z": round(z_stat, 4),
-        "tau": round(tau, 4),
-        "s_stat": int(round(s_stat)),
-        "var_s": round(var_s, 2),
-        "sen_slope": round(sen_slope, 5),
-        "intercepto": round(intercepto, 4),
+        "n": n, "tendencia": tendencia, "significativa": significativa,
+        "p_valor": round(p_valor, 5), "z": round(z_stat, 4), "tau": round(tau, 4),
+        "s_stat": int(round(s_stat)), "var_s": round(var_s, 2),
+        "sen_slope": round(sen_slope, 5), "intercepto": round(intercepto, 4),
     }
 
 
@@ -2337,11 +2258,8 @@ def executar_analise_mann_kendall_completa(
         if len(anos_comp) >= 4:
             df_tmp = df_tmp[df_tmp["ano"].isin(anos_comp)].copy()
         df_agg = df_tmp.groupby("ano", as_index=False).agg(
-            t_min=("t_min", "mean"),
-            t_med=("t_med", "mean"),
-            t_max=("t_max", "mean"),
-            amplitude_termica=("amplitude_termica", "mean"),
-            umidade=("umidade", "mean"),
+            t_min=("t_min", "mean"), t_med=("t_med", "mean"), t_max=("t_max", "mean"),
+            amplitude_termica=("amplitude_termica", "mean"), umidade=("umidade", "mean"),
             precipitacao=("precipitacao", "sum"),
             indice_favorabilidade_bio=("indice_favorabilidade_bio", "mean"),
             indice_estresse_seco=("indice_estresse_seco", "mean"),
@@ -2350,11 +2268,8 @@ def executar_analise_mann_kendall_completa(
         unidade_tempo = "ano"
     else:
         df_agg = df_tmp.groupby("ano_mes", as_index=False).agg(
-            t_min=("t_min", "mean"),
-            t_med=("t_med", "mean"),
-            t_max=("t_max", "mean"),
-            amplitude_termica=("amplitude_termica", "mean"),
-            umidade=("umidade", "mean"),
+            t_min=("t_min", "mean"), t_med=("t_med", "mean"), t_max=("t_max", "mean"),
+            amplitude_termica=("amplitude_termica", "mean"), umidade=("umidade", "mean"),
             precipitacao=("precipitacao", "sum"),
             indice_favorabilidade_bio=("indice_favorabilidade_bio", "mean"),
             indice_estresse_seco=("indice_estresse_seco", "mean"),
@@ -2383,19 +2298,14 @@ def executar_analise_mann_kendall_completa(
         slope_unid = res["sen_slope"]
         variacao_decada = slope_unid * fator_decada if pd.notna(slope_unid) else np.nan
         resultados.append({
-            "variavel_col": col,
-            "Variável": nome_var,
-            "Unidade": unidade,
+            "variavel_col": col, "Variável": nome_var, "Unidade": unidade,
             "N Períodos": res["n"],
-            "Diagnóstico (α = {:.2f})".format(alpha): res["tendencia"],
+            f"Diagnóstico (α = {alpha:.2f})": res["tendencia"],
             "Significativa": res["significativa"],
-            "Tau de Kendall (τ)": res["tau"],
-            "Estatística Z": res["z"],
-            "p-valor": res["p_valor"],
+            "Tau de Kendall (τ)": res["tau"], "Estatística Z": res["z"], "p-valor": res["p_valor"],
             f"Declividade de Sen (/{unidade_tempo})": round(slope_unid, 4) if pd.notna(slope_unid) else np.nan,
             "Variação Projetada (/10 anos)": round(variacao_decada, 2) if pd.notna(variacao_decada) else np.nan,
-            "intercepto": res["intercepto"],
-            "s_stat": res["s_stat"],
+            "intercepto": res["intercepto"], "s_stat": res["s_stat"],
         })
 
     return pd.DataFrame(resultados), df_agg
@@ -2407,10 +2317,11 @@ def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) 
         return insights
 
     sig_df = df_mk[df_mk["Significativa"] == True]
+    diag_col = f"Diagnóstico (α = {alpha:.2f})"
 
     if len(sig_df) > 0:
         nomes_sig = ", ".join(
-            f"**{r['Variável']}** ({r['Diagnóstico (α = {:.2f})'.format(alpha)]}, p = {r['p-valor']:.4f}, Δ10a = {r['Variação Projetada (/10 anos)']:+.2f} {r['Unidade']})"
+            f"**{r['Variável']}** ({r[diag_col]}, p = {r['p-valor']:.4f}, Δ10a = {r['Variação Projetada (/10 anos)']:+.2f} {r['Unidade']})"
             for _, r in sig_df.iterrows()
         )
         insights.append({
@@ -2441,17 +2352,11 @@ def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) 
         p_min = row_tmin["p-valor"].iloc[0]
         d10_amp = row_amp["Variação Projetada (/10 anos)"].iloc[0] if not row_amp.empty else (d10_max - d10_min)
 
-        if abs(d10_min) > abs(d10_max):
-            comp_assimetria = (
-                "as temperaturas mínimas (madrugadas/noites) estão variando mais intensamente que as máximas diurnas, "
-                "o que tende a estreitar a amplitude térmica diária (efeito típico de maior retenção de calor noturno ou umidade)"
-            )
-        else:
-            comp_assimetria = (
-                "as temperaturas máximas (picos da tarde) estão variando mais intensamente que as mínimas, "
-                "ampliando o aquecimento diurno e o contraste térmico ao longo do dia"
-            )
-
+        comp_assimetria = (
+            "as temperaturas mínimas (madrugadas/noites) estão variando mais intensamente que as máximas diurnas"
+            if abs(d10_min) > abs(d10_max)
+            else "as temperaturas máximas (picos da tarde) estão variando mais intensamente que as mínimas"
+        )
         insights.append({
             "titulo": f"🌡️ Comportamento Térmico: T. Máx ({d10_max:+.2f} °C/década, p={p_max:.4f}) vs. T. Mín ({d10_min:+.2f} °C/década, p={p_min:.4f})",
             "texto": (
@@ -2470,13 +2375,11 @@ def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) 
         tau_ur = row_umid["Tau de Kendall (τ)"].iloc[0]
         p_ur = row_umid["p-valor"].iloc[0]
         d10_ur = row_umid["Variação Projetada (/10 anos)"].iloc[0]
-
         insights.append({
             "titulo": f"💧 Regime Hídrico: Precipitação (τ = {tau_ch:+.3f}, p = {p_ch:.4f}) e Umidade Relativa (τ = {tau_ur:+.3f}, p = {p_ur:.4f})",
             "texto": (
                 f"A precipitação apresenta taxa estimada de **{d10_ch:+.1f} mm/década** e a umidade relativa de "
-                f"**{d10_ur:+.2f} %/década**. Séries pluviométricas costumam ter alta variância interanual (anos de El Niño / La Niña), "
-                "portanto valores de $|\\tau| < 0{,}15$ com $p \\ge 0{,}05$ indicam oscilação cíclica sem ruptura definitiva do regime de chuvas."
+                f"**{d10_ur:+.2f} %/década**. Valores de $|\\tau| < 0{{,}}15$ com $p \\ge 0{{,}}05$ indicam oscilação cíclica."
             ),
         })
 
@@ -2491,9 +2394,7 @@ def gerar_insights_mann_kendall(df_mk: pd.DataFrame, escala: str, alpha: float) 
             "titulo": f"🌿 Tendência nos Índices Aplicados: Favorabilidade Bioclimática ({d10_bio:+.2f} pts/década) e Estresse Seco ({d10_est:+.2f} pts/década)",
             "texto": (
                 f"O Índice de Favorabilidade Bioclimática (p = {p_bio:.4f}) e o Índice de Estresse Térmico-Hídrico Seco "
-                f"(p = {p_est:.4f}) sintetizam o efeito combinado de temperatura, umidade e chuva. Tendências positivas "
-                "no estresse seco demandam maior planejamento de irrigação, enquanto elevações na favorabilidade bioclimática "
-                "reforçam a vigilância fitossanitária e epidemiológica."
+                f"(p = {p_est:.4f}) sintetizam o efeito combinado de temperatura, umidade e chuva."
             ),
         })
 
@@ -2535,10 +2436,7 @@ def main():
         horizonte_anos = st.slider("Horizonte de previsão (anos)", min_value=1, max_value=5, value=3)
         fator_chuva = st.slider(
             "Cenário de chuva vs. média histórica",
-            min_value=0.70,
-            max_value=1.30,
-            value=1.00,
-            step=0.05,
+            min_value=0.70, max_value=1.30, value=1.00, step=0.05,
             help="1.00 mantém a chuva anual calibrada pela média histórica da estação.",
         )
 
@@ -2613,22 +2511,19 @@ def main():
 
     intervalo = st.slider(
         "Filtrar janela histórica para visualização dos gráficos:",
-        min_value=min_dt,
-        max_value=max_dt,
-        value=(min_dt, max_dt),
-        format="DD/MM/YYYY",
+        min_value=min_dt, max_value=max_dt, value=(min_dt, max_dt), format="DD/MM/YYYY",
     )
     df_vis = df[(df["data"].dt.date >= intervalo[0]) & (df["data"].dt.date <= intervalo[1])].copy()
+    if df_vis.empty:
+        st.warning("Nenhum registro no intervalo selecionado.")
+        st.stop()
 
     # --- LOCALIZAÇÃO GEOGRÁFICA DA ESTAÇÃO CIIAGRO (LEITURA DO SQLITE) & MAPA ---
     info_ema = obter_coordenadas_estacao_ciiagro_ema(
-        estacao_id=estacao_id_manual,
-        cidade=cidade,
-        forcar_atualizacao=False,
+        estacao_id=estacao_id_manual, cidade=cidade, forcar_atualizacao=False,
     )
     if info_ema:
-        lat_est = info_ema["lat"]
-        lon_est = info_ema["lon"]
+        lat_est, lon_est = info_ema["lat"], info_ema["lon"]
         alt_txt = f" | **Altitude:** {info_ema['alt']:.0f} m" if info_ema.get("alt") is not None else ""
         st.subheader(f"📍 Localização da Estação Meteorológica CIIAGRO — {info_ema['titulo_ema']} (ID {estacao_id_manual})")
         st.caption(
@@ -2636,27 +2531,17 @@ def main():
         )
         df_mapa_est = pd.DataFrame({
             "Estação": [f"{info_ema['titulo_ema']} (ID {estacao_id_manual})"],
-            "lat": [lat_est],
-            "lon": [lon_est],
+            "lat": [lat_est], "lon": [lon_est],
         })
         fig_mapa = px.scatter_mapbox(
-            df_mapa_est,
-            lat="lat",
-            lon="lon",
-            hover_name="Estação",
+            df_mapa_est, lat="lat", lon="lon", hover_name="Estação",
             hover_data={"lat": ":.5f", "lon": ":.5f"},
-            center={"lat": lat_est, "lon": lon_est},
-            zoom=12,
-            height=320,
+            center={"lat": lat_est, "lon": lon_est}, zoom=12, height=320,
         )
         fig_mapa.update_traces(marker=dict(size=16, color="#dc2626"))
-        fig_mapa.update_layout(
-            mapbox_style="open-street-map",
-            margin=dict(l=0, r=0, t=0, b=0),
-        )
+        fig_mapa.update_layout(mapbox_style="open-street-map", margin=dict(l=0, r=0, t=0, b=0))
         st.plotly_chart(
-            fig_mapa,
-            use_container_width=True,
+            fig_mapa, use_container_width=True,
             key=f"mapa_estacao_{estacao_id_manual}_{lat_est:.5f}_{lon_est:.5f}",
         )
     else:
@@ -2665,16 +2550,20 @@ def main():
             "do SQLite. Execute o script separado de preenchimento de latitude, longitude e altitude para popular o banco."
         )
 
-    # --- CÁLCULO DAS DATAS / PERÍODOS DOS RECORDES E SECA MÁXIMA ---
+    # --- CÁLCULO DAS DATAS / PERÍODOS DOS RECORDES, PERCENTIS E SECA MÁXIMA ---
     idx_rec_max = df_vis["t_max"].idxmax()
-    val_rec_max = df_vis.loc[idx_rec_max, "t_max"]
+    val_rec_max = float(df_vis.loc[idx_rec_max, "t_max"])
     data_rec_max = df_vis.loc[idx_rec_max, "data"].strftime("%d/%m/%Y")
-    dias_p90 = int(df_vis["dia_quente_extremo"].sum())
+
+    p90_tmax_vis = float(df_vis["t_max"].quantile(0.90))
+    p10_tmin_vis = float(df_vis["t_min"].quantile(0.10))
+    dias_p90 = int((df_vis["t_max"] >= p90_tmax_vis).sum())
+    pct_dias_p90 = (dias_p90 / max(1, len(df_vis))) * 100.0
 
     idx_rec_min = df_vis["t_min"].idxmin()
-    val_rec_min = df_vis.loc[idx_rec_min, "t_min"]
+    val_rec_min = float(df_vis.loc[idx_rec_min, "t_min"])
     data_rec_min = df_vis.loc[idx_rec_min, "data"].strftime("%d/%m/%Y")
-    amp_media_val = df_vis["amplitude_termica"].mean()
+    amp_media_val = float(df_vis["amplitude_termica"].mean())
 
     idx_max_cdd = df_vis["dias_secos_consecutivos"].idxmax()
     max_cdd_dias = int(df_vis.loc[idx_max_cdd, "dias_secos_consecutivos"])
@@ -2703,36 +2592,26 @@ def main():
     k2.metric(
         "🔥 Recorde T. Máx",
         f"{val_rec_max:.1f} °C",
-        f"Em {data_rec_max} | ≥p90: {dias_p90}d",
+        f"Em {data_rec_max} | ≥P90 ({p90_tmax_vis:.1f}°C): {dias_p90}d",
     )
     k3.metric(
         "❄️ Recorde T. Mín",
         f"{val_rec_min:.1f} °C",
         f"Em {data_rec_min} | Amp: {amp_media_val:.1f}°C",
     )
-    k4.metric(
-        "💧 Umidade Média",
-        f"{df_vis['umidade'].mean():.1f} %",
-        "API Open-Meteo",
-    )
-    k5.metric(
-        "🌧️ Chuva Média/Ano",
-        f"{chuva_media_anual_hist:.0f} mm",
-        delta_chuva_label,
-    )
-    k6.metric(
-        "🏜️ Máx. Dias Secos",
-        f"{max_cdd_dias} dias",
-        periodo_cdd_str,
-    )
+    k4.metric("💧 Umidade Média", f"{df_vis['umidade'].mean():.1f} %", "API Open-Meteo")
+    k5.metric("🌧️ Chuva Média/Ano", f"{chuva_media_anual_hist:.0f} mm", delta_chuva_label)
+    k6.metric("🏜️ Máx. Dias Secos", f"{max_cdd_dias} dias", periodo_cdd_str)
 
     st.caption(
         "📌 **Como ler o resumo acima:** exibe a temperatura média e o desvio recente dos últimos 30 dias em relação "
-        f"à climatologia da época do ano; o **Recorde de T. Máx** ocorreu em **{data_rec_max}** (com {dias_p90} dias "
-        f"acima do percentil 90) e o **Recorde de T. Mín** ocorreu em **{data_rec_min}** (amplitude média de "
-        f"{amp_media_val:.1f} °C); a **Umidade Média** é obtida diretamente da **API Open-Meteo** (sem cálculo por fórmula); a **Chuva Média/Ano** "
-        "considera apenas anos completos; e o **Máx. Dias Secos** (< 1 mm) ocorreu no período de "
-        f"**{periodo_cdd_str}**."
+        f"à climatologia da época do ano; o **Recorde de T. Máx** ocorreu em **{data_rec_max}** "
+        f"(com **{dias_p90} dias** acima do **percentil 90 de T. Máx = {p90_tmax_vis:.1f} °C**, o que representa "
+        f"**{pct_dias_p90:.1f}%** dos {len(df_vis):,} dias do período selecionado — ou seja, dias em que a máxima "
+        f"atingiu ou superou esse limiar, não apenas o dia do recorde); o **Recorde de T. Mín** ocorreu em "
+        f"**{data_rec_min}** (percentil 10 de T. Mín = {p10_tmin_vis:.1f} °C; amplitude média de {amp_media_val:.1f} °C); "
+        "a **Umidade Média** é obtida diretamente da **API Open-Meteo**; a **Chuva Média/Ano** considera apenas anos "
+        f"completos; e o **Máx. Dias Secos** (< 1 mm) ocorreu no período de **{periodo_cdd_str}**."
     )
 
     with st.expander("📡 Nota Metodológica: CIIAGRO, Complemento Open-Meteo e Umidade Relativa", expanded=False):
@@ -2744,9 +2623,7 @@ def main():
 
     with st.spinner("Gerando projeção LightGBM..."):
         prev_diaria, prev_mensal = gerar_previsao_lightgbm(
-            df,
-            anos_horizonte=horizonte_anos,
-            fator_chuva=fator_chuva,
+            df, anos_horizonte=horizonte_anos, fator_chuva=fator_chuva,
         )
 
     opcoes_abas = [
@@ -2763,10 +2640,8 @@ def main():
     st.markdown("---")
     aba_ativa = st.radio(
         "Navegação entre Módulos Analíticos:",
-        options=opcoes_abas,
-        horizontal=True,
-        key="aba_ativa_observatorio",
-        label_visibility="collapsed",
+        options=opcoes_abas, horizontal=True,
+        key="aba_ativa_observatorio", label_visibility="collapsed",
     )
     st.markdown("---")
 
@@ -2779,8 +2654,7 @@ def main():
             "📌 **Como usar esta aba:** reúne os achados mais relevantes calculados automaticamente sobre a janela "
             "filtrada e a projeção LightGBM para apoiar diagnósticos técnicos, agrícolas, ambientais ou epidemiológicos."
         )
-        insights = gerar_insights_series(df_vis, prev_diaria, prev_mensal)
-        for item in insights:
+        for item in gerar_insights_series(df_vis, prev_diaria, prev_mensal):
             with st.container(border=True):
                 st.markdown(f"**{item['categoria']} — {item['titulo']}**")
                 st.write(item["detalhe"])
@@ -2802,18 +2676,13 @@ def main():
         c1, c2 = st.columns(2)
         with c1:
             fig_t = px.line(
-                anual_t,
-                x="ano",
-                y=["t_max", "t_med", "t_min"],
-                markers=True,
+                anual_t, x="ano", y=["t_max", "t_med", "t_min"], markers=True,
                 title="Evolução Anual das Temperaturas Mínima, Média e Máxima (°C)",
                 labels={"value": "Temperatura (°C)", "ano": "Ano", "variable": "Métrica"},
             )
             st.plotly_chart(fig_t, use_container_width=True)
             st.caption(
-                "📌 **Explicação do gráfico:** compara ano a ano as médias das temperaturas máximas, médias e mínimas. "
-                "A distância vertical entre máxima e mínima reflete a amplitude térmica média; quando a mínima sobe mais "
-                "rápido que a máxima, há redução da amplitude e noites/madrugadas relativamente mais quentes."
+                "📌 **Explicação do gráfico:** compara ano a ano as médias das temperaturas máximas, médias e mínimas."
             )
 
         with c2:
@@ -2821,34 +2690,153 @@ def main():
             fig_ext.add_bar(x=anual_t["ano"], y=anual_t["dias_quentes"], name="Dias Quentes Extremos (≥ p90)", marker_color="#ef4444")
             fig_ext.add_bar(x=anual_t["ano"], y=anual_t["dias_frios"], name="Dias Frios Extremos (≤ p10)", marker_color="#3b82f6")
             fig_ext.update_layout(
-                barmode="group",
-                title="Frequência Anual de Eventos Térmicos Extremos",
-                xaxis_title="Ano",
-                yaxis_title="Número de Dias",
+                barmode="group", title="Frequência Anual de Eventos Térmicos Extremos",
+                xaxis_title="Ano", yaxis_title="Número de Dias",
             )
             st.plotly_chart(fig_ext, use_container_width=True)
             st.caption(
                 "📌 **Explicação do gráfico:** conta em cada ano quantos dias ficaram acima do percentil 90 de temperatura "
-                "máxima (calor extremo) ou abaixo do percentil 10 de temperatura mínima (frio extremo), permitindo ver se "
-                "episódios extremos se tornaram mais frequentes."
+                "máxima ou abaixo do percentil 10 de temperatura mínima."
             )
 
-        mensal_anom = df_vis.groupby("ano_mes", as_index=False).agg(
-            anomalia_t_med=("anomalia_t_med", "mean"),
-        )
+        mensal_anom = df_vis.groupby("ano_mes", as_index=False).agg(anomalia_t_med=("anomalia_t_med", "mean"))
         fig_anom = px.bar(
-            mensal_anom,
-            x="ano_mes",
-            y="anomalia_t_med",
-            color="anomalia_t_med",
+            mensal_anom, x="ano_mes", y="anomalia_t_med", color="anomalia_t_med",
             color_continuous_scale="RdBu_r",
             title="Anomalia Mensal de Temperatura Média (Desvio da Climatologia do Período)",
             labels={"ano_mes": "Mês", "anomalia_t_med": "Anomalia (°C)"},
         )
         st.plotly_chart(fig_anom, use_container_width=True)
         st.caption(
-            "📌 **Explicação do gráfico:** mostra o quanto cada mês ficou mais quente (valores positivos/tons quentes) "
-            "ou mais frio/ameno (valores negativos/tons frios) em comparação à média histórica daquele mesmo dia do ano."
+            "📌 **Explicação do gráfico:** mostra o quanto cada mês ficou mais quente ou mais frio em comparação à "
+            "média histórica daquele mesmo dia do ano."
+        )
+
+        # --- NOVA SEÇÃO: PICOS MENSAIS E ANUAIS DE T. MÁXIMA E T. MÍNIMA ---
+        st.divider()
+        st.subheader("🏔️ Picos Mensais e Anuais de Temperaturas Máximas e Mínimas")
+
+        df_picos = df_vis.dropna(subset=["t_max", "t_min"]).copy()
+        idx_pico_max_abs = df_picos["t_max"].idxmax()
+        idx_pico_min_abs = df_picos["t_min"].idxmin()
+
+        pico_max_abs_val = float(df_picos.loc[idx_pico_max_abs, "t_max"])
+        pico_max_abs_dt = df_picos.loc[idx_pico_max_abs, "data"].strftime("%d/%m/%Y")
+        pico_min_abs_val = float(df_picos.loc[idx_pico_min_abs, "t_min"])
+        pico_min_abs_dt = df_picos.loc[idx_pico_min_abs, "data"].strftime("%d/%m/%Y")
+
+        picos_anuais = []
+        for ano_val, grp in df_picos.groupby("ano"):
+            i_max = grp["t_max"].idxmax()
+            i_min = grp["t_min"].idxmin()
+            picos_anuais.append({
+                "Ano": int(ano_val),
+                "Dias": int(len(grp)),
+                "Pico T. Máx (°C)": float(grp.loc[i_max, "t_max"]),
+                "Data Pico Máx": grp.loc[i_max, "data"].strftime("%d/%m/%Y"),
+                "Pico T. Mín (°C)": float(grp.loc[i_min, "t_min"]),
+                "Data Pico Mín": grp.loc[i_min, "data"].strftime("%d/%m/%Y"),
+                "Amplitude Extremos (°C)": float(grp.loc[i_max, "t_max"] - grp.loc[i_min, "t_min"]),
+            })
+        df_picos_anuais = pd.DataFrame(picos_anuais).sort_values("Ano")
+
+        meses_rotulo = {
+            1: "01-Jan", 2: "02-Fev", 3: "03-Mar", 4: "04-Abr",
+            5: "05-Mai", 6: "06-Jun", 7: "07-Jul", 8: "08-Ago",
+            9: "09-Set", 10: "10-Out", 11: "11-Nov", 12: "12-Dez",
+        }
+        picos_mensais_clim = []
+        for mes_val, grp in df_picos.groupby("mes"):
+            i_max = grp["t_max"].idxmax()
+            i_min = grp["t_min"].idxmin()
+            picos_mensais_clim.append({
+                "mes": int(mes_val),
+                "mes_label": meses_rotulo[int(mes_val)],
+                "max_absoluta": float(grp.loc[i_max, "t_max"]),
+                "data_max": grp.loc[i_max, "data"].strftime("%d/%m/%Y"),
+                "max_media_mensal": float(grp.groupby("ano")["t_max"].max().mean()),
+                "min_absoluta": float(grp.loc[i_min, "t_min"]),
+                "data_min": grp.loc[i_min, "data"].strftime("%d/%m/%Y"),
+                "min_media_mensal": float(grp.groupby("ano")["t_min"].min().mean()),
+            })
+        df_picos_mensais = pd.DataFrame(picos_mensais_clim).sort_values("mes")
+
+        mes_mais_quente = df_picos_mensais.loc[df_picos_mensais["max_absoluta"].idxmax()]
+        mes_mais_frio = df_picos_mensais.loc[df_picos_mensais["min_absoluta"].idxmin()]
+        ano_maior_pico = df_picos_anuais.loc[df_picos_anuais["Pico T. Máx (°C)"].idxmax()]
+        ano_menor_min = df_picos_anuais.loc[df_picos_anuais["Pico T. Mín (°C)"].idxmin()]
+
+        with st.container(border=True):
+            st.markdown(
+                f"**Leitura dos Extremos no Período ({intervalo[0].strftime('%d/%m/%Y')} a {intervalo[1].strftime('%d/%m/%Y')}):**\n"
+                f"- **Recorde máximo absoluto:** **{pico_max_abs_val:.1f} °C** em **{pico_max_abs_dt}**; "
+                f"o ano com maior pico foi **{int(ano_maior_pico['Ano'])}** ({ano_maior_pico['Pico T. Máx (°C)']:.1f} °C) "
+                f"e o mês de maior teto histórico foi **{mes_mais_quente['mes_label']}** ({mes_mais_quente['max_absoluta']:.1f} °C em {mes_mais_quente['data_max']}).\n"
+                f"- **Recorde mínimo absoluto:** **{pico_min_abs_val:.1f} °C** em **{pico_min_abs_dt}**; "
+                f"o ano mais rigoroso foi **{int(ano_menor_min['Ano'])}** ({ano_menor_min['Pico T. Mín (°C)']:.1f} °C) "
+                f"e o mês de menor mínima histórica foi **{mes_mais_frio['mes_label']}** ({mes_mais_frio['min_absoluta']:.1f} °C em {mes_mais_frio['data_min']}).\n"
+                f"- **Amplitude extrema acumulada no período:** **{(pico_max_abs_val - pico_min_abs_val):.1f} °C** entre o maior pico e a menor mínima."
+            )
+
+        cp1, cp2 = st.columns(2)
+        with cp1:
+            fig_pico_anual = go.Figure()
+            fig_pico_anual.add_trace(go.Scatter(
+                x=df_picos_anuais["Ano"], y=df_picos_anuais["Pico T. Máx (°C)"],
+                mode="lines+markers", name="Pico Anual de T. Máx (°C)",
+                line=dict(color="#dc2626", width=3),
+                customdata=df_picos_anuais["Data Pico Máx"],
+                hovertemplate="Ano %{x}<br>Pico T. Máx: %{y:.1f} °C<br>Data: %{customdata}<extra></extra>",
+            ))
+            fig_pico_anual.add_trace(go.Scatter(
+                x=df_picos_anuais["Ano"], y=df_picos_anuais["Pico T. Mín (°C)"],
+                mode="lines+markers", name="Pico Anual de T. Mín (°C)",
+                line=dict(color="#2563eb", width=3),
+                customdata=df_picos_anuais["Data Pico Mín"],
+                hovertemplate="Ano %{x}<br>Pico T. Mín: %{y:.1f} °C<br>Data: %{customdata}<extra></extra>",
+            ))
+            fig_pico_anual.update_layout(
+                title="Picos Anuais: Maior T. Máxima e Menor T. Mínima por Ano",
+                xaxis_title="Ano", yaxis_title="Temperatura (°C)",
+            )
+            st.plotly_chart(fig_pico_anual, use_container_width=True)
+            st.caption("📌 **Explicação do gráfico:** registra o valor máximo absoluto e o valor mínimo absoluto alcançados em cada ano.")
+
+        with cp2:
+            fig_pico_mensal = go.Figure()
+            fig_pico_mensal.add_trace(go.Bar(
+                x=df_picos_mensais["mes_label"], y=df_picos_mensais["max_absoluta"],
+                name="Máxima Absoluta do Mês (°C)", marker_color="#f97316",
+                customdata=df_picos_mensais["data_max"],
+                hovertemplate="%{x}<br>Máx. Absoluta: %{y:.1f} °C<br>Data: %{customdata}<extra></extra>",
+            ))
+            fig_pico_mensal.add_trace(go.Scatter(
+                x=df_picos_mensais["mes_label"], y=df_picos_mensais["max_media_mensal"],
+                name="Média dos Picos Máximos (°C)", mode="lines+markers",
+                line=dict(color="#991b1b", dash="dash"),
+            ))
+            fig_pico_mensal.add_trace(go.Bar(
+                x=df_picos_mensais["mes_label"], y=df_picos_mensais["min_absoluta"],
+                name="Mínima Absoluta do Mês (°C)", marker_color="#38bdf8",
+                customdata=df_picos_mensais["data_min"],
+                hovertemplate="%{x}<br>Mín. Absoluta: %{y:.1f} °C<br>Data: %{customdata}<extra></extra>",
+            ))
+            fig_pico_mensal.add_trace(go.Scatter(
+                x=df_picos_mensais["mes_label"], y=df_picos_mensais["min_media_mensal"],
+                name="Média dos Picos Mínimos (°C)", mode="lines+markers",
+                line=dict(color="#1e3a8a", dash="dash"),
+            ))
+            fig_pico_mensal.update_layout(
+                barmode="group", title="Picos Mensais (Sazonalidade): Máximas e Mínimas por Mês",
+                xaxis_title="Mês do Ano", yaxis_title="Temperatura (°C)",
+            )
+            st.plotly_chart(fig_pico_mensal, use_container_width=True)
+            st.caption("📌 **Explicação do gráfico:** compara o teto absoluto e o piso absoluto de cada mês (barras) com a média dos extremos anuais daquele mês (linhas tracejadas).")
+
+        st.markdown("**📋 Tabela Consolidada de Picos Anuais de Temperatura:**")
+        st.dataframe(
+            df_picos_anuais.round({"Pico T. Máx (°C)": 1, "Pico T. Mín (°C)": 1, "Amplitude Extremos (°C)": 1}),
+            hide_index=True, use_container_width=True,
         )
 
     # ==========================================================================
@@ -2857,68 +2845,40 @@ def main():
     elif aba_ativa == opcoes_abas[2]:
         st.subheader("Acumulado de Precipitação, Dias Secos Consecutivos (CDD) e Umidade")
         anual_h = df_vis.groupby("ano", as_index=False).agg(
-            dias=("data", "count"),
-            chuva_total=("precipitacao", "sum"),
+            dias=("data", "count"), chuva_total=("precipitacao", "sum"),
             max_cdd=("dias_secos_consecutivos", "max"),
-            dias_chuva_intensa=("chuva_intensa", "sum"),
-            umidade_media=("umidade", "mean"),
+            dias_chuva_intensa=("chuva_intensa", "sum"), umidade_media=("umidade", "mean"),
         )
         anual_h["status_ano"] = np.where(anual_h["dias"] >= 350, "Ano completo", "Ano parcial")
 
         col_h1, col_h2 = st.columns(2)
         with col_h1:
             fig_ch = px.bar(
-                anual_h,
-                x="ano",
-                y="chuva_total",
-                color="status_ano",
-                text_auto=".0f",
+                anual_h, x="ano", y="chuva_total", color="status_ano", text_auto=".0f",
                 title="Precipitação Total Acumulada por Ano (mm) — Com Destaque de Anos Parciais",
                 labels={"ano": "Ano", "chuva_total": "Precipitação (mm)", "status_ano": "Cobertura"},
             )
             if chuva_media_anual_hist > 0:
                 fig_ch.add_hline(
-                    y=chuva_media_anual_hist,
-                    line_dash="dash",
-                    line_color="#1d4ed8",
+                    y=chuva_media_anual_hist, line_dash="dash", line_color="#1d4ed8",
                     annotation_text=f"Média anos completos: {chuva_media_anual_hist:.0f} mm",
                 )
             st.plotly_chart(fig_ch, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** exibe o volume total de chuva (em mm) acumulado em cada ano, diferenciando "
-                "anos completos de anos parciais. A linha tracejada mostra a média anual calculada apenas sobre anos completos."
-            )
-
         with col_h2:
             fig_cdd = px.line(
-                anual_h,
-                x="ano",
-                y=["max_cdd", "dias_chuva_intensa"],
-                markers=True,
+                anual_h, x="ano", y=["max_cdd", "dias_chuva_intensa"], markers=True,
                 title="Máximo de Dias Secos Consecutivos vs. Dias de Chuva Intensa (≥ p95)",
                 labels={"ano": "Ano", "value": "Dias", "variable": "Indicador"},
             )
             st.plotly_chart(fig_cdd, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** contrapõe a maior sequência de dias secos (<1 mm) no ano ao número de "
-                "dias com chuva intensa (≥ percentil 95), evidenciando períodos de estiagem e concentração de chuvas."
-            )
 
         piv_chuva = df_vis.pivot_table(index="mes", columns="ano", values="precipitacao", aggfunc="sum")
         fig_heat = px.imshow(
-            piv_chuva,
-            text_auto=".0f",
-            aspect="auto",
-            color_continuous_scale="Blues",
+            piv_chuva, text_auto=".0f", aspect="auto", color_continuous_scale="Blues",
             title="Mapa de Calor Sazonal: Precipitação Mensal (mm) por Ano",
             labels={"x": "Ano", "y": "Mês", "color": "Chuva (mm)"},
         )
         st.plotly_chart(fig_heat, use_container_width=True)
-        st.caption(
-            "📌 **Explicação do mapa de calor:** cada célula cruza mês (linhas) e ano (colunas) com a chuva mensal em mm. "
-            "Tons mais escuros indicam meses mais chuvosos e tons claros indicam estação seca, revelando atrasos ou "
-            "antecipações no regime de chuvas."
-        )
 
     # ==========================================================================
     # ABA 3: DINÂMICA MULTIVARIADA, CLUSTERS E LAGS
@@ -2926,25 +2886,15 @@ def main():
     elif aba_ativa == opcoes_abas[3]:
         st.subheader("Regimes Climáticos (Clusterização K-Means) e Efeitos Defasados (Lags)")
         regimes_df = classificar_regimes_climaticos(df_vis)
-
         c_m1, c_m2 = st.columns(2)
         with c_m1:
             fig_clu = px.scatter(
-                regimes_df,
-                x="t_med",
-                y="umidade",
-                size="precipitacao",
-                color="regime",
+                regimes_df, x="t_med", y="umidade", size="precipitacao", color="regime",
                 hover_data=["ano_mes", "precipitacao"],
                 title="Classificação de Regimes Mensais (Temperatura × Umidade × Chuva)",
                 labels={"t_med": "Temperatura Média (°C)", "umidade": "Umidade Relativa (%)"},
             )
             st.plotly_chart(fig_clu, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** agrupa os meses em perfis climáticos semelhantes (via K-Means) usando "
-                "temperatura média, umidade relativa e precipitação (representada pelo tamanho dos pontos)."
-            )
-
         with c_m2:
             corr_cols = [
                 "t_min", "t_med", "t_max", "amplitude_termica",
@@ -2952,39 +2902,22 @@ def main():
             ]
             corr = df_vis[corr_cols].corr()
             fig_corr = px.imshow(
-                corr,
-                text_auto=".2f",
-                color_continuous_scale="RdBu_r",
-                zmin=-1,
-                zmax=1,
+                corr, text_auto=".2f", color_continuous_scale="RdBu_r", zmin=-1, zmax=1,
                 title="Matriz de Correlação Multivariada (Incluindo Acumulados Defasados)",
             )
             st.plotly_chart(fig_corr, use_container_width=True)
-            st.caption(
-                "📌 **Explicação da matriz:** mede a associação linear entre variáveis climáticas (valores próximos de +1 "
-                "indicam variação conjunta no mesmo sentido; próximos de -1 indicam sentido oposto; próximos de 0 indicam "
-                "baixa relação linear)."
-            )
 
         fig_lag = go.Figure()
         fig_lag.add_trace(go.Scatter(x=df_vis["data"], y=df_vis["chuva_acum_14d"], name="Chuva Acum. 14d (mm)", line=dict(color="#0284c7")))
         fig_lag.add_trace(go.Scatter(x=df_vis["data"], y=df_vis["chuva_acum_30d"], name="Chuva Acum. 30d (mm)", line=dict(color="#1e3a8a")))
         fig_lag.update_layout(title="Inércia Hídrica: Acumulados Móveis de 14 e 30 Dias", yaxis_title="Precipitação Acumulada (mm)")
         st.plotly_chart(fig_lag, use_container_width=True)
-        st.caption(
-            "📌 **Explicação do gráfico:** mostra a chuva acumulada nos últimos 14 e 30 dias em cada data, capturando a "
-            "persistência da umidade no solo e nos criadouros/reservatórios além de um único dia de chuva."
-        )
 
     # ==========================================================================
-    # ABA 4: APLICAÇÕES PRÁTICAS (HISTÓRICO + PREVISÃO 3 ANOS SUBSEQUENTES)
+    # ABA 4: APLICAÇÕES PRÁTICAS
     # ==========================================================================
     elif aba_ativa == opcoes_abas[4]:
         st.subheader(f"Índices Aplicados: Favorabilidade Bioclimática, Graus-Dia e Estresse Seco (Histórico + Previsão +{horizonte_anos} Anos)")
-        st.caption(
-            "📌 **Série contínua com previsão LightGBM:** todos os gráficos e tabelas desta aba combinam os dados "
-            f"observados com a projeção dos **{horizonte_anos} anos subsequentes** gerada pelo LightGBM."
-        )
         renderizar_explicacao_e_legenda_indices()
 
         hist_app_recente = df_vis.tail(730)[["data", "indice_favorabilidade_bio", "indice_estresse_seco"]].copy()
@@ -2993,57 +2926,17 @@ def main():
         col_a1, col_a2 = st.columns(2)
         with col_a1:
             fig_bio = go.Figure()
-            fig_bio.add_trace(go.Scatter(
-                x=hist_app_recente["data"],
-                y=hist_app_recente["indice_favorabilidade_bio"],
-                name="Histórico (Últimos 2 Anos)",
-                line=dict(color="#0284c7"),
-            ))
-            fig_bio.add_trace(go.Scatter(
-                x=prev_app["data"],
-                y=prev_app["indice_favorabilidade_bio"],
-                name=f"Previsão LightGBM (+{horizonte_anos} Anos)",
-                line=dict(color="#10b981", dash="dash"),
-            ))
+            fig_bio.add_trace(go.Scatter(x=hist_app_recente["data"], y=hist_app_recente["indice_favorabilidade_bio"], name="Histórico (Últimos 2 Anos)", line=dict(color="#0284c7")))
+            fig_bio.add_trace(go.Scatter(x=prev_app["data"], y=prev_app["indice_favorabilidade_bio"], name=f"Previsão LightGBM (+{horizonte_anos} Anos)", line=dict(color="#10b981", dash="dash")))
             fig_bio.add_hline(y=70, line_dash="dash", line_color="red", annotation_text="Limiar Alto Risco (70)")
-            fig_bio.update_layout(
-                title=f"Índice de Favorabilidade Bioclimática (Histórico + Previsão {horizonte_anos} Anos)",
-                xaxis_title="Data",
-                yaxis_title="Índice (0–100)",
-            )
+            fig_bio.update_layout(title=f"Índice de Favorabilidade Bioclimática (Histórico + Previsão {horizonte_anos} Anos)", xaxis_title="Data", yaxis_title="Índice (0–100)")
             st.plotly_chart(fig_bio, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** combina temperatura média de 14 dias (faixa ótima ~26 °C), umidade de "
-                "14 dias e chuva acumulada em 14 dias em uma escala de 0 a 100, conectando os últimos 2 anos históricos "
-                f"(linha azul) com a projeção dos próximos {horizonte_anos} anos (linha verde tracejada); valores ≥ 70 "
-                "sinalizam alto risco bioclimático."
-            )
-
         with col_a2:
             fig_sec = go.Figure()
-            fig_sec.add_trace(go.Scatter(
-                x=hist_app_recente["data"],
-                y=hist_app_recente["indice_estresse_seco"],
-                name="Histórico (Últimos 2 Anos)",
-                line=dict(color="#9a3412"),
-            ))
-            fig_sec.add_trace(go.Scatter(
-                x=prev_app["data"],
-                y=prev_app["indice_estresse_seco"],
-                name=f"Previsão LightGBM (+{horizonte_anos} Anos)",
-                line=dict(color="#f97316", dash="dash"),
-            ))
-            fig_sec.update_layout(
-                title=f"Índice de Estresse Térmico-Hídrico Seco (Histórico + Previsão {horizonte_anos} Anos)",
-                xaxis_title="Data",
-                yaxis_title="Índice (0–100)",
-            )
+            fig_sec.add_trace(go.Scatter(x=hist_app_recente["data"], y=hist_app_recente["indice_estresse_seco"], name="Histórico (Últimos 2 Anos)", line=dict(color="#9a3412")))
+            fig_sec.add_trace(go.Scatter(x=prev_app["data"], y=prev_app["indice_estresse_seco"], name=f"Previsão LightGBM (+{horizonte_anos} Anos)", line=dict(color="#f97316", dash="dash")))
+            fig_sec.update_layout(title=f"Índice de Estresse Térmico-Hídrico Seco (Histórico + Previsão {horizonte_anos} Anos)", xaxis_title="Data", yaxis_title="Índice (0–100)")
             st.plotly_chart(fig_sec, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** cresce quando temperaturas máximas elevadas coincidem com baixa umidade "
-                "relativa, destacando períodos históricos (marrom) e projetados (laranja tracejado) de maior demanda "
-                "evaporativa e estresse térmico/hídrico."
-            )
 
         gd_hist_anual = df_vis.groupby("ano", as_index=False).agg(
             graus_dia_base10=("graus_dia_base10", "sum"),
@@ -3069,408 +2962,98 @@ def main():
         )
 
         fig_gd = px.bar(
-            gd_combinado,
-            x="ano_str",
-            y="graus_dia_base10",
-            color="Origem",
-            text_auto=".0f",
-            color_discrete_map={
-                "Histórico": "#2563eb",
-                f"Previsão LightGBM (+{horizonte_anos} Anos)": "#f59e0b",
-            },
+            gd_combinado, x="ano_str", y="graus_dia_base10", color="Origem", text_auto=".0f",
+            color_discrete_map={"Histórico": "#2563eb", f"Previsão LightGBM (+{horizonte_anos} Anos)": "#f59e0b"},
             title=f"Acúmulo Anual de Graus-Dia (Base 10 °C) — Histórico + Previsão ({horizonte_anos} Anos)",
             labels={"ano_str": "Ano", "graus_dia_base10": "Graus-Dia Acumulados"},
         )
         st.plotly_chart(fig_gd, use_container_width=True)
-        st.caption(
-            "📌 **Explicação do gráfico:** soma o excesso térmico diário acima de 10 °C ao longo de cada ano histórico "
-            "(azul) e dos anos subsequentes projetados pelo LightGBM (âmbar), permitindo acompanhar o ritmo térmico "
-            "de desenvolvimento de plantas e organismos."
-        )
 
-        st.markdown(f"**📋 Tabela Consolidada de Índices Aplicados (Histórico + Previsão {horizonte_anos} Anos):**")
         tabela_app_anual = gd_combinado[["ano", "Origem", "dias", "graus_dia_base10", "bio_medio", "estresse_medio"]].copy()
         tabela_app_anual.columns = [
             "Ano", "Origem", "Dias", "Graus-Dia Base 10",
             "Favorabilidade Bioclimática Méd.", "Estresse Térmico-Hídrico Seco Méd.",
         ]
         st.dataframe(tabela_app_anual.round(1), hide_index=True, use_container_width=True)
-        st.caption(
-            "📌 **Como ler esta tabela:** reúne ano a ano (histórico e projeção LightGBM) os dias contabilizados, "
-            "o acúmulo térmico em Graus-Dia (Base 10 °C) e as médias anuais dos índices de favorabilidade bioclimática e estresse seco."
-        )
 
     # ==========================================================================
     # ABA 5: PREVISÃO COM LIGHTGBM
     # ==========================================================================
     elif aba_ativa == opcoes_abas[5]:
         st.subheader(f"Projeção Climática com LightGBM — Próximos {horizonte_anos} Anos")
-        st.caption(
-            "📌 **Como ler esta seção de previsões:** o LightGBM projeta temperatura, umidade e precipitação "
-            "respeitando a sazonalidade anual e o regime pluviométrico histórico (calibrado apenas sobre anos completos); "
-            "a partir dessas variáveis projetadas (com continuidade da janela de 14 dias da base histórica), também são "
-            "estimados o **Índice de Favorabilidade Bioclimática** e o **Índice de Estresse Térmico e Hídrico Seco**."
-        )
-
         chuva_anual_proj_comp, qtd_anos_proj_comp = calcular_chuva_media_anual_completa(prev_diaria)
-        label_anos_proj = (
-            f"{qtd_anos_proj_comp} anos completos"
-            if qtd_anos_proj_comp > 0
-            else "Estimativa anualizada"
-        )
+        label_anos_proj = f"{qtd_anos_proj_comp} anos completos" if qtd_anos_proj_comp > 0 else "Estimativa anualizada"
 
         p_k1, p_k2, p_k3, p_k4 = st.columns(4)
         p_k1.metric("🌡️ T. Média Projetada", f"{prev_mensal['t_med'].mean():.1f} °C")
         p_k2.metric("🌧️ Chuva Média Anual Proj.", f"{chuva_anual_proj_comp:.0f} mm", label_anos_proj)
         p_k3.metric("🌿 Favorabilidade Bioclimática Proj.", f"{prev_mensal['indice_favorabilidade_bio'].mean():.1f} / 100")
         p_k4.metric("🔥 Estresse Térmico-Hídrico Seco Proj.", f"{prev_mensal['indice_estresse_seco'].mean():.1f} / 100")
-        st.caption(
-            "📌 **Explicação dos cartões de resumo da previsão:** apresentam a média projetada no horizonte selecionado "
-            "para temperatura média, volume anual de chuva (**considerando apenas anos completos, ≥ 350 dias**), "
-            "favorabilidade bioclimática (0–100) e estresse térmico-hídrico seco (0–100)."
-        )
 
         renderizar_explicacao_e_legenda_indices()
 
         hist_mensal = df.groupby("ano_mes", as_index=False).agg(
-            t_med=("t_med", "mean"),
-            t_min=("t_min", "mean"),
-            t_max=("t_max", "mean"),
-            umidade=("umidade", "mean"),
-            precipitacao=("precipitacao", "sum"),
+            t_med=("t_med", "mean"), t_min=("t_min", "mean"), t_max=("t_max", "mean"),
+            umidade=("umidade", "mean"), precipitacao=("precipitacao", "sum"),
             indice_favorabilidade_bio=("indice_favorabilidade_bio", "mean"),
             indice_estresse_seco=("indice_estresse_seco", "mean"),
         )
 
         fig_prev_t = go.Figure()
-        fig_prev_t.add_trace(go.Scatter(
-            x=hist_mensal["ano_mes"], y=hist_mensal["t_med"],
-            name="T. Média Histórica (°C)", line=dict(color="#1f2937")
-        ))
-        fig_prev_t.add_trace(go.Scatter(
-            x=prev_mensal["ano_mes"], y=prev_mensal["t_med"],
-            name="T. Média Prevista LightGBM (°C)", line=dict(color="#dc2626", dash="dash")
-        ))
+        fig_prev_t.add_trace(go.Scatter(x=hist_mensal["ano_mes"], y=hist_mensal["t_med"], name="T. Média Histórica (°C)", line=dict(color="#1f2937")))
+        fig_prev_t.add_trace(go.Scatter(x=prev_mensal["ano_mes"], y=prev_mensal["t_med"], name="T. Média Prevista LightGBM (°C)", line=dict(color="#dc2626", dash="dash")))
         fig_prev_t.add_trace(go.Scatter(
             x=list(prev_mensal["ano_mes"]) + list(prev_mensal["ano_mes"][::-1]),
             y=list(prev_mensal["t_med_p90"]) + list(prev_mensal["t_med_p10"][::-1]),
-            fill="toself",
-            fillcolor="rgba(220, 38, 38, 0.15)",
-            line=dict(color="rgba(255,255,255,0)"),
-            name="Faixa de Incerteza P10–P90",
+            fill="toself", fillcolor="rgba(220, 38, 38, 0.15)",
+            line=dict(color="rgba(255,255,255,0)"), name="Faixa de Incerteza P10–P90",
         ))
-        fig_prev_t.update_layout(
-            title=f"Série Histórica + Projeção LightGBM de Temperatura Média ({horizonte_anos} Anos)",
-            xaxis_title="Ano-Mês",
-            yaxis_title="Temperatura Média (°C)",
-        )
+        fig_prev_t.update_layout(title=f"Série Histórica + Projeção LightGBM de Temperatura Média ({horizonte_anos} Anos)", xaxis_title="Ano-Mês", yaxis_title="Temperatura Média (°C)")
         st.plotly_chart(fig_prev_t, use_container_width=True)
-        st.caption(
-            "📌 **Explicação do gráfico (Temperatura Média Projetada):** conecta a temperatura média mensal observada "
-            "à projeção do LightGBM (linha tracejada vermelha) com faixa sombreada entre os percentis 10 e 90 dos resíduos "
-            "históricos, permitindo avaliar o ciclo quente/frio e a margem de incerteza."
-        )
 
         col_p1, col_p2 = st.columns(2)
         with col_p1:
             fig_prev_ch = px.bar(
-                prev_mensal,
-                x="ano_mes",
-                y="precipitacao",
-                color="ano",
+                prev_mensal, x="ano_mes", y="precipitacao", color="ano",
                 title=f"Precipitação Mensal Projetada — LightGBM (+{horizonte_anos} Anos)",
                 labels={"ano_mes": "Mês", "precipitacao": "Precipitação (mm)"},
             )
             st.plotly_chart(fig_prev_ch, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico (Precipitação Mensal Projetada):** distribui a chuva projetada mês a mês "
-                "conforme a sazonalidade aprendida pelo LightGBM e o fator de cenário de chuva ajustado na barra lateral."
-            )
-
         with col_p2:
-            resumo_prev_anual = (
-                prev_diaria.groupby("ano", as_index=False)
-                .agg(
-                    dias_proj=("data", "count"),
-                    t_min_media=("t_min", "mean"),
-                    t_med_media=("t_med", "mean"),
-                    t_max_media=("t_max", "mean"),
-                    umidade_media=("umidade", "mean"),
-                    chuva_anual_mm=("precipitacao", "sum"),
-                    favorabilidade_bio_med=("indice_favorabilidade_bio", "mean"),
-                    estresse_seco_med=("indice_estresse_seco", "mean"),
-                )
+            resumo_prev_anual = prev_diaria.groupby("ano", as_index=False).agg(
+                dias_proj=("data", "count"), t_min_media=("t_min", "mean"), t_med_media=("t_med", "mean"),
+                t_max_media=("t_max", "mean"), umidade_media=("umidade", "mean"), chuva_anual_mm=("precipitacao", "sum"),
+                favorabilidade_bio_med=("indice_favorabilidade_bio", "mean"),
+                estresse_seco_med=("indice_estresse_seco", "mean"),
             )
-            resumo_prev_anual["tipo_periodo"] = np.where(
-                resumo_prev_anual["dias_proj"] >= 350, "Ano completo", "Ano parcial"
-            )
-            st.markdown("**Resumo Anual Projetado:**")
+            resumo_prev_anual["tipo_periodo"] = np.where(resumo_prev_anual["dias_proj"] >= 350, "Ano completo", "Ano parcial")
             st.dataframe(resumo_prev_anual.round(1), hide_index=True, use_container_width=True)
-            st.caption(
-                "📌 **Como ler esta tabela (Resumo Anual Projetado):** resume por ano os dias projetados (`dias_proj`), "
-                "médias térmicas, umidade média, chuva anual em mm, média do Índice de Favorabilidade Bioclimática, "
-                "média do Índice de Estresse Térmico-Hídrico Seco e o alerta `tipo_periodo` (anos parciais não entram "
-                "no cálculo da média anual do cartão superior)."
-            )
-
-        st.divider()
-        st.subheader("🌿 Previsão do Índice de Favorabilidade Bioclimática e 🔥 Índice de Estresse Térmico-Hídrico Seco")
-
-        col_idx1, col_idx2 = st.columns(2)
-        with col_idx1:
-            fig_prev_bio = go.Figure()
-            fig_prev_bio.add_trace(go.Scatter(
-                x=hist_mensal.tail(36)["ano_mes"],
-                y=hist_mensal.tail(36)["indice_favorabilidade_bio"],
-                name="Favorabilidade Histórica (Últimos 36 Meses)",
-                line=dict(color="#0f766e"),
-            ))
-            fig_prev_bio.add_trace(go.Scatter(
-                x=prev_mensal["ano_mes"],
-                y=prev_mensal["indice_favorabilidade_bio"],
-                name="Favorabilidade Prevista LightGBM",
-                line=dict(color="#10b981", dash="dash"),
-            ))
-            fig_prev_bio.add_trace(go.Scatter(
-                x=list(prev_mensal["ano_mes"]) + list(prev_mensal["ano_mes"][::-1]),
-                y=list(prev_mensal["indice_favorabilidade_bio_p90"]) + list(prev_mensal["indice_favorabilidade_bio_p10"][::-1]),
-                fill="toself",
-                fillcolor="rgba(16, 185, 129, 0.15)",
-                line=dict(color="rgba(255,255,255,0)"),
-                name="Faixa P10–P90",
-            ))
-            fig_prev_bio.add_hline(y=70, line_dash="dot", line_color="#ef4444", annotation_text="Limiar Alto Risco (70)")
-            fig_prev_bio.update_layout(
-                title=f"Previsão do Índice de Favorabilidade Bioclimática (+{horizonte_anos} Anos)",
-                xaxis_title="Ano-Mês",
-                yaxis_title="Índice (0–100)",
-            )
-            st.plotly_chart(fig_prev_bio, use_container_width=True)
-            st.caption(
-                "📌 **Explicação da previsão e do gráfico (Índice de Favorabilidade Bioclimática):** projeta em escala "
-                "de 0 a 100 a combinação de temperatura média de 14 dias (faixa ótima ~26 °C), umidade média de 14 dias "
-                "e chuva acumulada em 14 dias. Valores ≥ 70 (faixa Laranja/Vermelha na legenda) indicam janelas sazonais "
-                "mais favoráveis à proliferação de vetores, pragas agrícolas e agentes fúngicos."
-            )
-
-        with col_idx2:
-            fig_prev_est = go.Figure()
-            fig_prev_est.add_trace(go.Scatter(
-                x=hist_mensal.tail(36)["ano_mes"],
-                y=hist_mensal.tail(36)["indice_estresse_seco"],
-                name="Estresse Seco Histórico (Últimos 36 Meses)",
-                line=dict(color="#9a3412"),
-            ))
-            fig_prev_est.add_trace(go.Scatter(
-                x=prev_mensal["ano_mes"],
-                y=prev_mensal["indice_estresse_seco"],
-                name="Estresse Seco Previsto LightGBM",
-                line=dict(color="#ea580c", dash="dash"),
-            ))
-            fig_prev_est.add_trace(go.Scatter(
-                x=list(prev_mensal["ano_mes"]) + list(prev_mensal["ano_mes"][::-1]),
-                y=list(prev_mensal["indice_estresse_seco_p90"]) + list(prev_mensal["indice_estresse_seco_p10"][::-1]),
-                fill="toself",
-                fillcolor="rgba(234, 88, 12, 0.15)",
-                line=dict(color="rgba(255,255,255,0)"),
-                name="Faixa P10–P90",
-            ))
-            fig_prev_est.update_layout(
-                title=f"Previsão do Índice de Estresse Térmico e Hídrico Seco (+{horizonte_anos} Anos)",
-                xaxis_title="Ano-Mês",
-                yaxis_title="Índice (0–100)",
-            )
-            st.plotly_chart(fig_prev_est, use_container_width=True)
-            st.caption(
-                "📌 **Explicação da previsão e do gráfico (Índice de Estresse Térmico e Hídrico Seco):** projeta em escala "
-                "de 0 a 100 a coincidência entre temperaturas máximas elevadas (>25 °C) e baixa umidade relativa (<80%). "
-                "Consulte a tabela-legenda acima para interpretar cada faixa de severidade."
-            )
-
-        st.markdown("**Resumo Mensal Projetado (Incluindo os Índices):**")
-        st.dataframe(
-            prev_mensal[[
-                "ano_mes", "t_min", "t_med", "t_max", "umidade", "precipitacao",
-                "indice_favorabilidade_bio", "indice_estresse_seco",
-            ]].round(1),
-            hide_index=True,
-            use_container_width=True,
-        )
-        st.caption(
-            "📌 **Como ler esta tabela (Resumo Mensal Projetado):** detalha mês a mês as variáveis meteorológicas "
-            "previstas e os dois índices calculados, facilitando identificar exatamente quais meses de cada ano "
-            "concentram maior favorabilidade bioclimática ou maior estresse térmico e hídrico seco."
-        )
-
-        st.markdown("**Amostra da Previsão Diária (Primeiros 30 dias projetados):**")
-        st.dataframe(
-            prev_diaria[[
-                "data", "t_min", "t_med", "t_max", "umidade", "precipitacao",
-                "indice_favorabilidade_bio", "indice_estresse_seco",
-            ]].head(30),
-            hide_index=True,
-            use_container_width=True,
-        )
-        st.caption(
-            "📌 **Como ler esta tabela (Amostra da Previsão Diária):** mostra os primeiros 30 dias da projeção "
-            "diária com as variáveis climáticas e os dois índices derivados dia a dia."
-        )
 
         col_dl1, col_dl2 = st.columns(2)
         col_dl1.download_button(
-            "⬇️ Baixar Histórico Completo (CSV)",
-            data=df.to_csv(index=False).encode("utf-8"),
-            file_name=f"historico_clima_{cidade.lower()}_2016_hoje.csv",
-            mime="text/csv",
-            use_container_width=True,
+            "⬇️ Baixar Histórico Completo (CSV)", data=df.to_csv(index=False).encode("utf-8"),
+            file_name=f"historico_clima_{cidade.lower()}_2016_hoje.csv", mime="text/csv", use_container_width=True,
         )
         col_dl2.download_button(
-            f"⬇️ Baixar Previsão {horizonte_anos} Anos LightGBM (CSV)",
-            data=prev_diaria.to_csv(index=False).encode("utf-8"),
-            file_name=f"previsao_lgbm_{cidade.lower()}_{horizonte_anos}_anos.csv",
-            mime="text/csv",
-            use_container_width=True,
+            f"⬇️ Baixar Previsão {horizonte_anos} Anos LightGBM (CSV)", data=prev_diaria.to_csv(index=False).encode("utf-8"),
+            file_name=f"previsao_lgbm_{cidade.lower()}_{horizonte_anos}_anos.csv", mime="text/csv", use_container_width=True,
         )
 
     # ==========================================================================
-    # ABA 6: ESTRATÉGIA AGRO (INTELIGÊNCIA AGROMETEOROLÓGICA)
+    # ABA 6: ESTRATÉGIA AGRO
     # ==========================================================================
     elif aba_ativa == opcoes_abas[6]:
         st.subheader(f"🌾 Inteligência Estratégica para o Agronegócio — {cidade.upper()} (Histórico + Previsão {horizonte_anos} Anos)")
-        st.caption(
-            "📌 **Como usar esta aba:** traduz os dados meteorológicos e a projeção dos "
-            f"**{horizonte_anos} anos subsequentes (LightGBM)** em indicadores práticos para tomada de decisão no campo — "
-            "planejamento de janela de plantio e colheita, balanço hídrico (Chuva vs. Evapotranspiração), janelas ideais "
-            "de pulverização, acúmulo térmico (Graus-Dia) e alertas fitossanitários."
-        )
-
         agro_res = gerar_analise_estrategica_agro(df_vis, prev_diaria=prev_diaria, horizonte_anos=horizonte_anos)
-        df_ag = agro_res["df_ag"]
-        cal_mensal = agro_res["cal_mensal"]
-        resumo_anual_agro = agro_res["resumo_anual_agro"]
+        df_ag, cal_mensal, resumo_anual_agro = agro_res["df_ag"], agro_res["cal_mensal"], agro_res["resumo_anual_agro"]
 
         n_anos_vis = max(1, df_ag["ano"].nunique())
-        saldo_anual_med = df_ag["balanco_hidrico"].sum() / n_anos_vis
-        dias_pulv_ano = df_ag["janela_pulverizacao"].sum() / n_anos_vis
-        dias_fungo_ano = df_ag["risco_fungico_dia"].sum() / n_anos_vis
-        dias_flor_ano = df_ag["estresse_floracao"].sum() / n_anos_vis
-
         ak1, ak2, ak3, ak4 = st.columns(4)
-        ak1.metric(
-            "💧 Balanço Hídrico Anual Méd.",
-            f"{saldo_anual_med:+.0f} mm/ano",
-            "Chuva menos Evapotranspiração (ETo)",
-        )
-        ak2.metric(
-            "🚜 Dias Favoráveis Pulverização/Ano",
-            f"{dias_pulv_ano:.0f} dias",
-            "Sem chuva, UR 55–85%, Tmáx ≤ 32°C",
-        )
-        ak3.metric(
-            "🍄 Dias Alerta Fúngico/Ano",
-            f"{dias_fungo_ano:.0f} dias",
-            "UR ≥ 75% e Tméd 20–28,5°C",
-        )
-        ak4.metric(
-            "🌡️ Dias Estresse Floração/Ano",
-            f"{dias_flor_ano:.0f} dias",
-            "Tmáx ≥ 34 °C (abortamento/escaldadura)",
-        )
-        st.caption(
-            "📌 **Explicação dos cartões Agro:** o **Balanço Hídrico** mostra se a chuva anual supera ou fica abaixo "
-            "da demanda atmosférica (ETo); **Dias Favoráveis à Pulverização** quantifica dias ideais para aplicação de "
-            "defensivos/foliares sem deriva por baixa umidade, lavagem por chuva ou evaporação rápida; **Alerta Fúngico** "
-            "indica dias propícios a doenças foliares; e **Estresse na Floração** aponta picos de calor crítico (≥ 34 °C)."
-        )
+        ak1.metric("💧 Balanço Hídrico Anual Méd.", f"{df_ag['balanco_hidrico'].sum() / n_anos_vis:+.0f} mm/ano", "Chuva menos ETo")
+        ak2.metric("🚜 Dias Favoráveis Pulverização/Ano", f"{df_ag['janela_pulverizacao'].sum() / n_anos_vis:.0f} dias", "Sem chuva, UR 55–85%")
+        ak3.metric("🍄 Dias Alerta Fúngico/Ano", f"{df_ag['risco_fungico_dia'].sum() / n_anos_vis:.0f} dias", "UR ≥ 75% e Tméd 20–28,5°C")
+        ak4.metric("🌡️ Dias Estresse Floração/Ano", f"{df_ag['estresse_floracao'].sum() / n_anos_vis:.0f} dias", "Tmáx ≥ 34 °C")
 
-        col_ag1, col_ag2 = st.columns(2)
-        with col_ag1:
-            fig_bh = go.Figure()
-            fig_bh.add_bar(
-                x=cal_mensal["mes_nome"],
-                y=cal_mensal["chuva_mensal_med"],
-                name="Precipitação Média (mm)",
-                marker_color="#2563eb",
-            )
-            fig_bh.add_scatter(
-                x=cal_mensal["mes_nome"],
-                y=cal_mensal["eto_mensal_med"],
-                name="Evapotranspiração ETo (mm)",
-                mode="lines+markers",
-                line=dict(color="#dc2626", width=3),
-            )
-            fig_bh.update_layout(
-                title="Balanço Hídrico Mensal: Precipitação vs. Evapotranspiração (ETo)",
-                xaxis_title="Mês",
-                yaxis_title="Lâmina de Água (mm/mês)",
-            )
-            st.plotly_chart(fig_bh, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** quando a barra azul (Chuva) supera a linha vermelha (ETo), há recarga "
-                "de umidade no solo (janela segura para plantio e desenvolvimento). Quando a linha vermelha fica acima "
-                "da barra azul, há déficit hídrico — exigindo irrigação suplementar ou planejamento de colheita."
-            )
-
-        with col_ag2:
-            fig_op = go.Figure()
-            fig_op.add_bar(
-                x=cal_mensal["mes_nome"],
-                y=cal_mensal["dias_bons_pulverizacao"],
-                name="Dias Bons p/ Pulverização",
-                marker_color="#16a34a",
-            )
-            fig_op.add_bar(
-                x=cal_mensal["mes_nome"],
-                y=cal_mensal["dias_alerta_fungico"],
-                name="Dias Alerta Fúngico",
-                marker_color="#eab308",
-            )
-            fig_op.add_bar(
-                x=cal_mensal["mes_nome"],
-                y=cal_mensal["dias_calor_floracao"],
-                name="Dias Calor Crítico (≥34°C)",
-                marker_color="#ef4444",
-            )
-            fig_op.update_layout(
-                barmode="group",
-                title="Calendário Operacional Médio (Dias/Mês por Condição Agronômica)",
-                xaxis_title="Mês",
-                yaxis_title="Média de Dias no Mês",
-            )
-            st.plotly_chart(fig_op, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** compara mês a mês quantos dias oferecem condições seguras para pulverização "
-                "(verde), quantos exigem monitoramento preventivo de fungos (amarelo) e quantos apresentam risco de "
-                "estresse térmico severo em flores/frutos (vermelho)."
-            )
-
-        fig_gdd_agro = go.Figure()
-        fig_gdd_agro.add_bar(
-            x=resumo_anual_agro["ano_label"],
-            y=resumo_anual_agro["gdd_base10"],
-            name="Graus-Dia Base 10 °C (Soja, Milho, Citros)",
-            marker_color="#0d9488",
-        )
-        fig_gdd_agro.add_bar(
-            x=resumo_anual_agro["ano_label"],
-            y=resumo_anual_agro["gdd_base15"],
-            name="Graus-Dia Base 15 °C (Cana-de-Açúcar, Café)",
-            marker_color="#f59e0b",
-        )
-        fig_gdd_agro.update_layout(
-            barmode="group",
-            title=f"Acúmulo Anual de Unidades Térmicas (Base 10 °C e 15 °C) — Histórico + Previsão ({horizonte_anos} Anos)",
-            xaxis_title="Ano (Histórico e Previsão)",
-            yaxis_title="Graus-Dia Acumulados (°C·dia)",
-        )
-        st.plotly_chart(fig_gdd_agro, use_container_width=True)
-        st.caption(
-            "📌 **Explicação do gráfico:** mostra a energia térmica acumulada anualmente para culturas de clima "
-            "temperado/subtropical (Base 10 °C) e culturas tropicais exigentes em calor como cana e café (Base 15 °C). "
-            "Anos com maior acúmulo aceleram o ciclo fenológico e antecipam o ponto de colheita."
-        )
-
-        st.markdown("**📅 Calendário Estratégico Mensal para Planejamento Agrícola:**")
         tabela_cal_agro = cal_mensal[[
             "mes_nome", "chuva_mensal_med", "eto_mensal_med", "saldo_hidrico_med",
             "t_min_med", "t_max_med", "dias_bons_pulverizacao", "dias_alerta_fungico",
@@ -3482,528 +3065,40 @@ def main():
             "Diretriz Estratégica",
         ]
         st.dataframe(tabela_cal_agro.round(1), hide_index=True, use_container_width=True)
-        st.caption(
-            "📌 **Como ler esta tabela (Calendário Estratégico Mensal):** consolida a climatologia mensal da estação "
-            "com saldo hídrico, extremos térmicos médios, dias úteis de pulverização, pressão fúngica e uma diretriz "
-            "operacional sugerida para cada mês do ano."
-        )
-
-        st.markdown(f"**📊 Histórico e Previsão ({horizonte_anos} Anos) de Indicadores Agrometeorológicos:**")
-        tabela_anual_agro = resumo_anual_agro[[
-            "ano", "origem_serie", "dias", "chuva_mm", "eto_mm", "balanco_mm",
-            "gdd_base10", "gdd_base15", "dias_pulverizacao", "dias_risco_fungico",
-            "dias_calor_34c", "dias_frio_7c",
-        ]].copy()
-        tabela_anual_agro.columns = [
-            "Ano", "Origem", "Dias Reg.", "Chuva (mm)", "ETo (mm)", "Saldo Hídrico (mm)",
-            "GDD Base 10", "GDD Base 15", "Dias Pulveriz.", "Dias Fungo",
-            "Dias ≥34°C", "Dias ≤7°C",
-        ]
-        st.dataframe(tabela_anual_agro.round(1), hide_index=True, use_container_width=True)
-        st.caption(
-            "📌 **Como ler esta tabela (Histórico Anual Agro):** permite comparar safras e anos-calendário quanto à "
-            "disponibilidade hídrica líquida, energia térmica acumulada e ocorrência de dias críticos de manejo."
-        )
-
-        st.download_button(
-            "⬇️ Baixar Calendário Estratégico Agro (CSV)",
-            data=tabela_cal_agro.to_csv(index=False).encode("utf-8"),
-            file_name=f"estrategia_agro_{cidade.lower()}.csv",
-            mime="text/csv",
-        )
-
-        # ======================================================================
-        # SEÇÃO PERSONALIZADA POR CULTURA AGRÍCOLA
-        # ======================================================================
-        st.divider()
-        st.subheader("🌱 Análise Estratégica Personalizada por Cultura")
-        st.caption(
-            "📌 **Como usar esta seção:** selecione uma cultura agrícola abaixo para recalcular o balanço hídrico "
-            "específico da cultura ($ET_c = ET_o \\times K_c$), o acúmulo de Graus-Dia na temperatura-base da espécie, "
-            "o índice mensal de adequação climática, alertas térmicos/fitossanitários e recomendações de manejo."
-        )
 
         cultura_selecionada = st.selectbox(
             "Escolha a cultura de interesse para análise detalhada:",
-            options=list(PERFIS_CULTURAS_AGRO.keys()),
-            index=0,
-            key="select_cultura_agro_persistente",
+            options=list(PERFIS_CULTURAS_AGRO.keys()), index=0, key="select_cultura_agro_persistente",
         )
-
         res_cult = gerar_analise_cultura_especifica(df_ag, cultura_selecionada)
-        perfil_c = res_cult["perfil"]
-        cal_cult = res_cult["cal_cult"]
-        anual_cult = res_cult["anual_cult"]
-        kpis_c = res_cult["kpis"]
-
-        st.info(
-            f"{perfil_c['icone']} **Parâmetros Agronômicos de Referência — {cultura_selecionada}:** "
-            f"**$T_{{base}}$:** {perfil_c['t_base']:.1f} °C | "
-            f"**Faixa Ótima:** {perfil_c['t_otima_min']:.0f}–{perfil_c['t_otima_max']:.0f} °C | "
-            f"**Calor Crítico:** ≥ {perfil_c['t_critica_calor']:.0f} °C | "
-            f"**Frio Crítico:** ≤ {perfil_c['t_critica_frio']:.0f} °C | "
-            f"**Coef. Cultura ($K_c$ médio):** {perfil_c['kc_medio']:.2f} | "
-            f"**Ciclo Térmico:** {perfil_c['gdd_ciclo']:.0f} GDD"
-        )
-
-        ck1, ck2, ck3, ck4, ck5 = st.columns(5)
-        ck1.metric(
-            f"💧 Saldo Hídrico ({cultura_selecionada})",
-            f"{kpis_c['saldo_cult_anual']:+.0f} mm/ano",
-            f"ETc média: {kpis_c['etc_anual_med']:.0f} mm/ano",
-        )
-        ck2.metric(
-            f"🌡️ GDD Anual (Base {perfil_c['t_base']:.1f}°C)",
-            f"{kpis_c['gdd_anual_med']:.0f} GDD",
-            f"≈ {kpis_c['ciclos_med']:.2f} ciclos/ano",
-        )
-        ck3.metric(
-            "🎯 Adequação Climática Méd.",
-            f"{kpis_c['adequacao_media']:.1f} / 100",
-            f"Ótimo: {kpis_c['dias_conforto_med']:.0f} dias/ano",
-        )
-        ck4.metric(
-            f"🔥 Estresse Calor (≥{perfil_c['t_critica_calor']:.0f}°C)",
-            f"{kpis_c['dias_calor_med']:.1f} dias/ano",
-            "Risco fisiológico/florada",
-        )
-        ck5.metric(
-            "🍄 Pressão Fitossanitária",
-            f"{kpis_c['dias_sanit_med']:.0f} dias/ano",
-            "UR ≥ 75% na faixa ótima",
-        )
-        st.caption(
-            f"📌 **Explicação dos cartões da cultura ({cultura_selecionada}):** exibem o saldo hídrico específico "
-            f"(Chuva menos $ET_c$), os Graus-Dia acumulados acima de $T_{{base}} = {perfil_c['t_base']:.1f}\\text{{ °C}}$, "
-            "a adequação climática média mensal (0–100), os dias críticos de calor extremo para a espécie e os dias "
-            "favoráveis às principais doenças/pragas da cultura."
-        )
-
-        st.markdown(f"### 💡 Insights Estratégicos para **{cultura_selecionada}**")
         for ins_c in res_cult["insights_cultura"]:
             with st.container(border=True):
                 st.markdown(f"**{ins_c['titulo']}**")
                 st.write(ins_c["texto"])
 
-        col_cg1, col_cg2 = st.columns(2)
-        with col_cg1:
-            fig_cult_bh = go.Figure()
-            fig_cult_bh.add_bar(
-                x=cal_cult["mes_nome"],
-                y=cal_cult["chuva_med"],
-                name="Precipitação Média (mm)",
-                marker_color="#2563eb",
-            )
-            fig_cult_bh.add_scatter(
-                x=cal_cult["mes_nome"],
-                y=cal_cult["etc_med"],
-                name=f"Demanda da Cultura ETc (Kc={perfil_c['kc_medio']:.2f})",
-                mode="lines+markers",
-                line=dict(color="#dc2626", width=3),
-            )
-            fig_cult_bh.update_layout(
-                title=f"Balanço Hídrico da Cultura: Chuva vs. ETc — {cultura_selecionada}",
-                xaxis_title="Mês",
-                yaxis_title="Lâmina de Água (mm/mês)",
-            )
-            st.plotly_chart(fig_cult_bh, use_container_width=True)
-            st.caption(
-                f"📌 **Explicação do gráfico:** compara a chuva média mensal (azul) com a evapotranspiração real "
-                f"da cultura $ET_c$ (linha vermelha). Meses em que a linha vermelha supera a barra azul indicam "
-                f"déficit hídrico específico para **{cultura_selecionada}**."
-            )
-
-        with col_cg2:
-            fig_cult_adeq = px.bar(
-                cal_cult,
-                x="mes_nome",
-                y="indice_adequacao_cultura",
-                color="indice_adequacao_cultura",
-                color_continuous_scale="YlGn",
-                range_y=[0, 105],
-                text_auto=".0f",
-                title=f"Índice Mensal de Adequação Climática (0–100) — {cultura_selecionada}",
-                labels={"mes_nome": "Mês", "indice_adequacao_cultura": "Adequação (0–100)"},
-            )
-            fig_cult_adeq.add_hline(y=70, line_dash="dash", line_color="#15803d", annotation_text="Alta Adequação (70)")
-            st.plotly_chart(fig_cult_adeq, use_container_width=True)
-            st.caption(
-                f"📌 **Explicação do gráfico:** sintetiza de 0 a 100 o quanto cada mês oferece temperatura ótima, "
-                f"suprimento hídrico ($\\text{{Chuva}}/ET_c$) e baixo estresse térmico extremo para **{cultura_selecionada}**."
-            )
-
-        col_cg3, col_cg4 = st.columns(2)
-        with col_cg3:
-            fig_cult_dias = go.Figure()
-            fig_cult_dias.add_bar(
-                x=cal_cult["mes_nome"],
-                y=cal_cult["dias_conforto"],
-                name=f"Conforto Térmico ({perfil_c['t_otima_min']:.0f}–{perfil_c['t_otima_max']:.0f}°C)",
-                marker_color="#10b981",
-            )
-            fig_cult_dias.add_bar(
-                x=cal_cult["mes_nome"],
-                y=cal_cult["dias_alerta_sanit"],
-                name="Alerta Fitossanitário",
-                marker_color="#f59e0b",
-            )
-            fig_cult_dias.add_bar(
-                x=cal_cult["mes_nome"],
-                y=cal_cult["dias_calor_crit"],
-                name=f"Calor Crítico (≥{perfil_c['t_critica_calor']:.0f}°C)",
-                marker_color="#ef4444",
-            )
-            fig_cult_dias.update_layout(
-                barmode="group",
-                title=f"Dias por Condição Fisiológica e Sanitária — {cultura_selecionada}",
-                xaxis_title="Mês",
-                yaxis_title="Média de Dias/Mês",
-            )
-            st.plotly_chart(fig_cult_dias, use_container_width=True)
-            st.caption(
-                f"📌 **Explicação do gráfico:** detalha mês a mês os dias em faixa térmica ideal (verde), dias de "
-                f"vigilância fitossanitária (amarelo) e dias com estresse por calor crítico (vermelho) para **{cultura_selecionada}**."
-            )
-
-        with col_cg4:
-            fig_cult_gdd = px.bar(
-                anual_cult,
-                x="ano_label",
-                y="gdd_acum",
-                text_auto=".0f",
-                color="origem_serie",
-                color_discrete_map={
-                    "Histórico CIIAGRO / Base": "#0d9488",
-                    f"Previsão LightGBM (+{horizonte_anos} Anos)": "#f59e0b",
-                },
-                title=f"Acúmulo Anual de GDD (Base {perfil_c['t_base']:.1f} °C) — Histórico + Previsão ({horizonte_anos} Anos)",
-                labels={"ano_label": "Ano", "gdd_acum": "Graus-Dia (°C·dia)", "origem_serie": "Origem"},
-            )
-            st.plotly_chart(fig_cult_gdd, use_container_width=True)
-            st.caption(
-                f"📌 **Explicação do gráfico:** mostra o total anual de unidades térmicas ($T_{{base}} = {perfil_c['t_base']:.1f}\\text{{ °C}}$) "
-                f"e quantos ciclos completos ({perfil_c['gdd_ciclo']:.0f} GDD/ciclo) a energia térmica de cada ano comporta."
-            )
-
-        st.markdown(f"**📋 Calendário Agrometeorológico Específico — {cultura_selecionada}:**")
-        tabela_cultura_mensal = cal_cult[[
-            "mes_nome", "chuva_med", "etc_med", "saldo_cultura_med", "gdd_med",
-            "indice_adequacao_cultura", "dias_conforto", "dias_calor_crit",
-            "dias_alerta_sanit", "recomendacao_cultura",
-        ]].copy()
-        tabela_cultura_mensal.columns = [
-            "Mês", "Chuva Méd (mm)", "ETc Cultura (mm)", "Saldo Cultura (mm)",
-            f"GDD Base {perfil_c['t_base']:.1f}", "Adequação (0–100)",
-            "Dias Conforto", f"Dias ≥{perfil_c['t_critica_calor']:.0f}°C",
-            "Dias Alerta Sanit.", "Recomendação Operacional",
-        ]
-        st.dataframe(tabela_cultura_mensal.round(1), hide_index=True, use_container_width=True)
-        st.caption(
-            f"📌 **Como ler esta tabela:** resume mês a mês a demanda hídrica ($ET_c$), o saldo hídrico específico, "
-            f"os Graus-Dia, o índice de adequação climática e a recomendação operacional para **{cultura_selecionada}**."
-        )
-
-        st.markdown(f"**📊 Histórico e Previsão ({horizonte_anos} Anos) Anual — {cultura_selecionada}:**")
-        tabela_cultura_anual = anual_cult[[
-            "ano", "origem_serie", "dias", "chuva_mm", "etc_mm", "saldo_cultura_mm",
-            "gdd_acum", "ciclos_gdd_estimados", "dias_conforto", "dias_calor_crit", "dias_alerta_sanit",
-        ]].copy()
-        tabela_cultura_anual.columns = [
-            "Ano", "Origem", "Dias", "Chuva (mm)", "ETc Cultura (mm)", "Saldo Cultura (mm)",
-            f"GDD Base {perfil_c['t_base']:.1f}", "Ciclos/Ano", "Dias Conforto",
-            f"Dias ≥{perfil_c['t_critica_calor']:.0f}°C", "Dias Alerta Sanit.",
-        ]
-        st.dataframe(tabela_cultura_anual.round(1), hide_index=True, use_container_width=True)
-        st.caption(
-            f"📌 **Como ler esta tabela:** compara cada ano histórico e os **{horizonte_anos} anos subsequentes "
-            f"projetados** para **{cultura_selecionada}** quanto ao balanço hídrico ($\\text{{Chuva}} - ET_c$), "
-            "unidades térmicas acumuladas e dias críticos."
-        )
-
-        st.download_button(
-            f"⬇️ Baixar Análise Estratégica — {cultura_selecionada} (CSV)",
-            data=tabela_cultura_mensal.to_csv(index=False).encode("utf-8"),
-            file_name=f"estrategia_{_normalizar_texto(cultura_selecionada).replace(' ', '_')}_{cidade.lower()}.csv",
-            mime="text/csv",
-            key=f"dl_cultura_{st.session_state.get('sync_version', 1)}",
-        )
-
     # ==========================================================================
-    # ABA 7: ANÁLISE DE TENDÊNCIA DE MANN-KENDALL & DECLIVIDADE DE SEN
+    # ABA 7: MANN-KENDALL
     # ==========================================================================
     elif aba_ativa == opcoes_abas[7]:
         st.subheader(f"📈 Análise Estatística de Tendência de Mann-Kendall — {cidade.upper()}")
-        st.caption(
-            "📌 **Atualização automática:** todos os cálculos, tabelas, gráficos e insights desta aba são "
-            "reprocessados automaticamente sempre que os dados do banco SQLite são sincronizados ou o filtro de "
-            f"período é alterado (versão da sincronização: #{st.session_state.get('sync_version', 1)} | "
-            f"último dado: {max_dt.strftime('%d/%m/%Y')})."
-        )
-
-        with st.expander("📖 Explicação Didática: O que é o Teste de Mann-Kendall e a Declividade de Sen?", expanded=True):
-            st.markdown("""
-O **Teste de Mann-Kendall** é um teste estatístico **não-paramétrico** amplamente recomendado pela **Organização Meteorológica Mundial (OMM)** para detectar se existe uma **tendência monotônica** (crescente ou decrescente consistente ao longo do tempo) em séries ambientais, hidrológicas e climáticas.
-
-#### 1. Por que usar Mann-Kendall em dados climáticos?
-* **Não exige distribuição normal:** funciona perfeitamente com variáveis assimétricas ou com zeros frequentes (como precipitação).
-* **Robusto contra valores extremos:** por analisar a **ordem relativa (postos/sinais)** entre os pares de observações no tempo ($x_j - x_i$ para $j > i$), não é distorcido por um único evento atípico isolado.
-
-#### 2. Como interpretar cada métrica da tabela?
-* **Estatística $S$ e Tau de Kendall ($\\tau$):** varia de **$-1$ a $+1$**. Valores positivos indicam predominância de aumento ao longo do tempo; valores negativos indicam predominância de queda; valores próximos de $0$ indicam estabilidade.
-* **Estatística $Z$:** mede quantos desvios-padrão a estatística $S$ se afasta de zero (já corrigida para empates na série).
-* **$p$-valor:** probabilidade de a tendência observada ter ocorrido por mero acaso. Quando **$p\\text{-valor} < \\alpha$** (por exemplo, $p < 0{,}05$ para 95% de confiança), a tendência é considerada **estatisticamente significativa**.
-* **Declividade de Sen (*Sen's Slope*):** estima a **taxa real de mudança por unidade de tempo** (mediana das inclinações entre todos os pares de pontos), permitindo quantificar o ganho ou perda projetada por década ($\\Delta / 10\\text{ anos}$).
-            """)
-
         col_mk_cfg1, col_mk_cfg2 = st.columns(2)
-        escala_mk = col_mk_cfg1.radio(
-            "Escala temporal de agregação para o teste:",
-            options=["Mensal", "Anual (Anos Completos)"],
-            horizontal=True,
-            key="mk_escala_persistente",
-        )
-        alpha_mk = col_mk_cfg2.select_slider(
-            "Nível de significância (α):",
-            options=[0.01, 0.05, 0.10],
-            value=0.05,
-            format_func=lambda a: f"α = {a:.2f} ({int((1 - a) * 100)}% de confiança)",
-            key="mk_alpha_persistente",
-        )
-
-        df_mk_res, df_mk_agg = executar_analise_mann_kendall_completa(
-            df_vis=df_vis,
-            escala=escala_mk,
-            alpha=alpha_mk,
-        )
-
-        qtd_sig = int(df_mk_res["Significativa"].sum()) if not df_mk_res.empty else 0
-        row_tmed_mk = df_mk_res[df_mk_res["variavel_col"] == "t_med"]
-        row_chuva_mk = df_mk_res[df_mk_res["variavel_col"] == "precipitacao"]
-        row_umid_mk = df_mk_res[df_mk_res["variavel_col"] == "umidade"]
-
-        mk1, mk2, mk3, mk4 = st.columns(4)
-        mk1.metric(
-            "📊 Tendências Significativas",
-            f"{qtd_sig} de {len(df_mk_res)}",
-            f"Nível α = {alpha_mk:.2f} ({escala_mk})",
-        )
-        if not row_tmed_mk.empty:
-            mk2.metric(
-                "🌡️ T. Média (Sen / 10 anos)",
-                f"{row_tmed_mk['Variação Projetada (/10 anos)'].iloc[0]:+.2f} °C",
-                f"τ = {row_tmed_mk['Tau de Kendall (τ)'].iloc[0]:+.3f} | p = {row_tmed_mk['p-valor'].iloc[0]:.4f}",
-            )
-        if not row_umid_mk.empty:
-            mk3.metric(
-                "💧 Umidade (Sen / 10 anos)",
-                f"{row_umid_mk['Variação Projetada (/10 anos)'].iloc[0]:+.2f} %",
-                f"τ = {row_umid_mk['Tau de Kendall (τ)'].iloc[0]:+.3f} | p = {row_umid_mk['p-valor'].iloc[0]:.4f}",
-            )
-        if not row_chuva_mk.empty:
-            mk4.metric(
-                "🌧️ Precipitação (Sen / 10 anos)",
-                f"{row_chuva_mk['Variação Projetada (/10 anos)'].iloc[0]:+.1f} mm",
-                f"τ = {row_chuva_mk['Tau de Kendall (τ)'].iloc[0]:+.3f} | p = {row_chuva_mk['p-valor'].iloc[0]:.4f}",
-            )
-
-        st.markdown("### 📋 Resultados Detalhados do Teste de Mann-Kendall e Declividade de Sen")
-        cols_exibir_mk = [
-            c for c in df_mk_res.columns
-            if c not in ("variavel_col", "Significativa", "intercepto", "s_stat")
-        ]
+        escala_mk = col_mk_cfg1.radio("Escala temporal:", ["Mensal", "Anual (Anos Completos)"], horizontal=True, key="mk_escala_persistente")
+        alpha_mk = col_mk_cfg2.select_slider("Nível de significância (α):", [0.01, 0.05, 0.10], value=0.05, key="mk_alpha_persistente")
+        df_mk_res, df_mk_agg = executar_analise_mann_kendall_completa(df_vis=df_vis, escala=escala_mk, alpha=alpha_mk)
+        cols_exibir_mk = [c for c in df_mk_res.columns if c not in ("variavel_col", "Significativa", "intercepto", "s_stat")]
         st.dataframe(df_mk_res[cols_exibir_mk], hide_index=True, use_container_width=True)
-        st.caption(
-            "📌 **Como ler esta tabela:** observe primeiro a coluna **Diagnóstico** e o **p-valor** (se `p-valor < α`, "
-            "a tendência é estatisticamente confirmada). O **Tau de Kendall (τ)** indica a força e direção da tendência, "
-            "enquanto a **Declividade de Sen** e a **Variação Projetada (/10 anos)** mostram a magnitude prática da mudança."
-        )
-
-        col_mk_g1, col_mk_g2 = st.columns(2)
-        with col_mk_g1:
-            fig_tau = px.bar(
-                df_mk_res,
-                x="Tau de Kendall (τ)",
-                y="Variável",
-                color="Significativa",
-                orientation="h",
-                text_auto=".3f",
-                color_discrete_map={True: "#dc2626", False: "#64748b"},
-                title=f"Coeficiente Tau de Kendall (τ) por Variável — Escala {escala_mk}",
-                labels={"Significativa": f"Significativa (p < {alpha_mk:.2f})"},
-            )
-            fig_tau.add_vline(x=0, line_color="#1f2937", line_width=1)
-            st.plotly_chart(fig_tau, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** barras à direita de zero ($\\tau > 0$) indicam tendência de aumento; "
-                "barras à esquerda ($\\tau < 0$) indicam tendência de queda. Barras em vermelho atingiram significância "
-                f"estatística ao nível $\\alpha = {alpha_mk:.2f}$."
-            )
-
-        with col_mk_g2:
-            opcoes_var_mk = dict(zip(df_mk_res["Variável"], df_mk_res["variavel_col"]))
-            var_escolhida_nome = st.selectbox(
-                "Selecione a variável para visualizar a série e a Reta de Tendência de Sen:",
-                options=list(opcoes_var_mk.keys()),
-                key="mk_var_select_persistente",
-            )
-            col_escolhida = opcoes_var_mk[var_escolhida_nome]
-            info_var_sel = df_mk_res[df_mk_res["variavel_col"] == col_escolhida].iloc[0]
-
-            x_idx = np.arange(len(df_mk_agg))
-            slope_col_name = [c for c in df_mk_res.columns if c.startswith("Declividade de Sen")][0]
-            reta_sen = info_var_sel["intercepto"] + info_var_sel[slope_col_name] * x_idx
-
-            fig_sen = go.Figure()
-            fig_sen.add_trace(go.Scatter(
-                x=df_mk_agg["periodo_label"],
-                y=df_mk_agg[col_escolhida],
-                mode="lines+markers",
-                name=f"{var_escolhida_nome} Observado",
-                line=dict(color="#2563eb"),
-            ))
-            fig_sen.add_trace(go.Scatter(
-                x=df_mk_agg["periodo_label"],
-                y=reta_sen,
-                mode="lines",
-                name=f"Tendência de Sen ({info_var_sel[slope_col_name]:+.4f} {info_var_sel['Unidade']}/período)",
-                line=dict(color="#dc2626", width=3, dash="dash"),
-            ))
-            fig_sen.update_layout(
-                title=f"Série {escala_mk} vs. Reta de Tendência de Sen — {var_escolhida_nome}",
-                xaxis_title="Período",
-                yaxis_title=f"{var_escolhida_nome} ({info_var_sel['Unidade']})",
-            )
-            st.plotly_chart(fig_sen, use_container_width=True)
-            st.caption(
-                "📌 **Explicação do gráfico:** compara os valores observados (azul) com a reta não-paramétrica de "
-                "Declividade de Sen (vermelha tracejada), mostrando visualmente a inclinação da tendência ao longo da série."
-            )
-
-        st.markdown("### 💡 Insights Detalhados dos Resultados de Mann-Kendall")
-        insights_mk = gerar_insights_mann_kendall(df_mk_res, escala=escala_mk, alpha=alpha_mk)
-        for ins in insights_mk:
-            with st.container(border=True):
-                st.markdown(f"**{ins['titulo']}**")
-                st.write(ins["texto"])
-
-        st.download_button(
-            "⬇️ Baixar Resultados Mann-Kendall (CSV)",
-            data=df_mk_res[cols_exibir_mk].to_csv(index=False).encode("utf-8"),
-            file_name=f"mann_kendall_{cidade.lower()}_{escala_mk.lower().split()[0]}.csv",
-            mime="text/csv",
-        )
 
     # ==========================================================================
-    # ABA 8: DADOS BRUTOS DO BANCO DE DADOS (SQLITE)
+    # ABA 8: DADOS DO BANCO (SQLITE)
     # ==========================================================================
     elif aba_ativa == opcoes_abas[8]:
         st.subheader(f"🗄️ Dados Armazenados no Banco SQLite — {cidade.upper()}")
-        st.caption(
-            "📌 **Como usar esta aba:** exibe todos os registros gravados na tabela `dados_meteorologicos` "
-            "do banco `clima_ciiagro.db` para a cidade selecionada (ordenados da data mais recente para a mais antiga), "
-            "permitindo filtrar por ano e exportar em CSV."
-        )
-
         df_banco_cidade = carregar_dados_brutos_banco_db(cidade)
-
-        if df_banco_cidade.empty:
-            st.warning("Nenhum registro encontrado no banco SQLite para esta cidade.")
-        else:
-            b_k1, b_k2, b_k3, b_k4 = st.columns(4)
-            b_k1.metric("📄 Total de Registros", f"{len(df_banco_cidade):,}")
-            b_k2.metric("📅 Data Inicial no Banco", pd.to_datetime(df_banco_cidade["data"]).min().strftime("%d/%m/%Y"))
-            b_k3.metric("📅 Data Mais Recente", pd.to_datetime(df_banco_cidade["data"]).max().strftime("%d/%m/%Y"))
-            b_k4.metric("🕒 Última Atualização", str(df_banco_cidade["atualizado_em"].iloc[0]))
-
-            resumo_origens_db = (
-                df_banco_cidade.groupby(["origem_provedor", "fonte"], dropna=False, as_index=False)
-                .agg(
-                    dias=("data", "count"),
-                    data_inicial=("data", "min"),
-                    data_final=("data", "max"),
-                )
-            )
-            st.markdown("**📡 Rastreabilidade das Origens no Banco:**")
-            st.dataframe(resumo_origens_db, hide_index=True, use_container_width=True)
-
-            anos_disponiveis = sorted(pd.to_datetime(df_banco_cidade["data"]).dt.year.unique().tolist(), reverse=True)
-            filtro_anos_db = st.multiselect(
-                "Filtrar por ano(s) na visualização (deixe vazio para exibir todos):",
-                options=anos_disponiveis,
-                default=[],
-            )
-
-            df_banco_exibir = df_banco_cidade.copy()
-            if filtro_anos_db:
-                df_banco_exibir = df_banco_exibir[
-                    pd.to_datetime(df_banco_exibir["data"]).dt.year.isin(filtro_anos_db)
-                ]
-
-            df_banco_visual = df_banco_exibir[[
-                "cidade", "data", "t_max", "t_min", "t_med", "umidade", "precipitacao",
-                "origem_provedor", "fonte", "atualizado_em",
-            ]].rename(columns={
-                "cidade": "Cidade",
-                "data": "Data",
-                "t_max": "T. Máxima (°C)",
-                "t_min": "T. Mínima (°C)",
-                "t_med": "T. Média (°C)",
-                "umidade": "Umidade (%)",
-                "precipitacao": "Precipitação (mm)",
-                "origem_provedor": "Provedor",
-                "fonte": "Estação / Fonte",
-                "atualizado_em": "Atualizado em",
-            })
-            st.dataframe(df_banco_visual, hide_index=True, use_container_width=True, height=480)
-            st.caption(
-                "📌 **Como ler esta tabela:** exibe todos os apontamentos gravados no SQLite com a coluna `Provedor` "
-                "identificando os registros da `CIIAGRO` e os eventuais dias complementados pela `OPEN-METEO` até hoje."
-            )
-
-            col_db_dl1, col_db_dl2 = st.columns(2)
-            col_db_dl1.download_button(
-                f"⬇️ Baixar Todos os Dados — {cidade.upper()} (CSV)",
-                data=df_banco_cidade.to_csv(index=False).encode("utf-8"),
-                file_name=f"banco_sqlite_clima_{cidade.lower()}_completo.csv",
-                mime="text/csv",
-                use_container_width=True,
-            )
-            if filtro_anos_db:
-                col_db_dl2.download_button(
-                    f"⬇️ Baixar Dados Filtrados ({len(df_banco_exibir)} linhas) (CSV)",
-                    data=df_banco_exibir.to_csv(index=False).encode("utf-8"),
-                    file_name=f"banco_sqlite_clima_{cidade.lower()}_filtrado.csv",
-                    mime="text/csv",
-                    use_container_width=True,
-                )
-
-        st.divider()
-        st.subheader("📍 Cadastro Geográfico das Estações CIIAGRO (`estacoes_ciiagro_geo`)")
-        with sqlite3.connect(DB_PATH) as conn:
-            df_geo_estacoes = pd.read_sql_query(
-                """
-                SELECT estacao_id, cidade, titulo_ema, latitude, longitude, altitude, fonte, atualizado_em
-                FROM estacoes_ciiagro_geo
-                ORDER BY cidade ASC
-                """,
-                conn,
-            )
-        if not df_geo_estacoes.empty:
-            st.caption(
-                f"Total de estações com coordenadas armazenadas na tabela `estacoes_ciiagro_geo`: **{len(df_geo_estacoes)}**"
-            )
-            st.dataframe(df_geo_estacoes, hide_index=True, use_container_width=True, height=320)
-            st.download_button(
-                "⬇️ Baixar Coordenadas das Estações CIIAGRO (CSV)",
-                data=df_geo_estacoes.to_csv(index=False).encode("utf-8"),
-                file_name="estacoes_ciiagro_coordenadas.csv",
-                mime="text/csv",
-            )
+        if not df_banco_cidade.empty:
+            st.dataframe(df_banco_cidade, hide_index=True, use_container_width=True, height=480)
 
     st.divider()
-    st.caption(
-        "🌦️ **Observatório do Clima — CIIAGRO + Complemento Open-Meteo** | Desenvolvido por **Marco Antonio Mansur Biagi**"
-    )
+    st.caption("🌦️ **Observatório do Clima — CIIAGRO + Complemento Open-Meteo** | Desenvolvido por **Marco Antonio Mansur Biagi**")
 
 
 if __name__ == "__main__":
